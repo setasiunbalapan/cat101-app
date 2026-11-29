@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1D3C8F">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CAT 101">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>CAT 101 Simulator</title>
+<style>
+/* CAT 101: tampilan "ASN". Dua dunia: latihan (warna-warni, tombol tebal) dan ujian (tenang seperti CAT). */
+@font-face{font-family:"Jakarta";src:url(fonts/plus-jakarta-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Jakarta";src:url(fonts/plus-jakarta-sans-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Jakarta";src:url(fonts/plus-jakarta-sans-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Jakarta";src:url(fonts/plus-jakarta-sans-latin-800-normal.woff2) format("woff2");font-weight:800;font-display:swap}
+:root{
+  --navy:#1D3C8F;--navy2:#14306B;--navyd:#0E1F4A;--khaki:#C8A96B;--khakid:#9C7F45;--gold:#F2B600;--goldd:#B78A00;
+  --bg:#F5F1E8;--card:#fff;--ink:#1B1A17;--muted:#6B6455;--line:#E3DCCB;--soft:#EFE9DC;--sky:#C9D4F2;
+  --twk:#E2483D;--twkd:#B0322A;--tiu:#2F6BE0;--tiud:#1F4DB0;--tkp:#1E9E5A;--tkpd:#157443;--org:#F08C00;--orgd:#B86A00;--pur:#6E44D8;--purd:#4F2EA8;
+  --ok:#1E9E5A;--bad:#E2483D;--warn:#F2B600;--cat:#1F4E9A;--r:18px;
+  /* nama lama yang masih dipakai skrip */
+  --accent:var(--navy);
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;padding:0}
+body{font-family:"Jakarta","Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;font-size:inherit;cursor:pointer;color:inherit}
+a{color:var(--navy)}
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+h1,h2,h3{margin:0 0 8px;line-height:1.2}
+h1{font-size:26px;font-weight:800}h2{font-size:19px;font-weight:800}h3{font-size:16px;font-weight:800}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+/* tombol tebal */
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:800;background:var(--navy);color:#fff;box-shadow:0 4px 0 var(--navyd);transition:transform .08s,box-shadow .08s;min-height:44px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--navyd)}
+.btn.ghost{background:#fff;color:var(--ink);box-shadow:0 3px 0 var(--line);border:1px solid var(--line)}
+.btn.gold{background:var(--gold);color:#2A2112;box-shadow:0 4px 0 var(--goldd)}
+.btn.twk{background:var(--twk);box-shadow:0 4px 0 var(--twkd)}.btn.tiu{background:var(--tiu);box-shadow:0 4px 0 var(--tiud)}.btn.tkp{background:var(--tkp);box-shadow:0 4px 0 var(--tkpd)}
+.btn.warn{background:var(--gold);color:#2A2112;box-shadow:0 4px 0 var(--goldd)}
+.btn.sm{padding:8px 14px;min-height:38px;font-size:13px;border-radius:10px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.card{background:var(--card);border-radius:var(--r);box-shadow:0 4px 0 var(--line);padding:18px}
+.pill{display:inline-block;padding:3px 10px;border-radius:8px;font-size:12px;font-weight:800;color:#fff}
+.pill.TWK{background:var(--twk)}.pill.TIU{background:var(--tiu)}.pill.TKP{background:var(--tkp)}
+label.f{display:block;font-weight:800;font-size:13px;margin-bottom:6px}
+input.t{width:100%;padding:12px;border:2px solid var(--line);border-radius:12px;font:inherit;font-size:16px;background:#fff}
+input.t:focus{border-color:var(--navy);outline:none}
+.sec{font-size:18px;font-weight:800;margin:22px 0 10px}
+
+/* kerangka: sidebar (desktop) + bilah bawah (HP) */
+.shell{display:flex;min-height:100vh}
+#side{display:none}
+.content{flex:1;min-width:0;padding:0 0 96px}
+.page{max-width:1180px;margin:0 auto;padding:16px}
+#bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:space-around;background:#fff;border-top:1px solid var(--line);padding:8px 0 calc(10px + env(safe-area-inset-bottom))}
+#bnav button,#side .nav button{background:none;border:0;display:flex;align-items:center;font-weight:700}
+#bnav button{flex-direction:column;gap:2px;font-size:11px;color:var(--muted);min-width:64px;min-height:44px}
+#bnav button.on{color:var(--navy);font-weight:800}
+#bnav svg,#side svg{width:22px;height:22px}
+@media(min-width:1024px){
+  #side{display:flex;flex-direction:column;gap:6px;width:250px;flex:none;background:var(--navy);color:#fff;padding:24px 16px;position:sticky;top:0;height:100vh}
+  #side .brand{display:flex;align-items:center;gap:10px;margin:0 6px 20px;font-weight:800;font-size:20px}
+  #side .brand span{background:var(--gold);color:#1B1A17;border-radius:10px;padding:5px 8px;font-size:14px;box-shadow:0 3px 0 var(--goldd)}
+  #side .nav button{gap:12px;padding:12px 14px;border-radius:12px;color:var(--sky);font-size:15px;width:100%;text-align:left}
+  #side .nav button.on{background:var(--gold);color:#1B1A17;font-weight:800;box-shadow:0 4px 0 var(--goldd)}
+  #side .count{margin-top:auto;background:var(--navy2);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:2px}
+  #side .count b{font-size:26px;color:var(--gold)}
+  #bnav{display:none}
+  .content{padding:12px 20px 40px}
+  .page{padding:16px 16px}
+}
+
+/* beranda */
+.hero{background:var(--navy);color:#fff;border-radius:0 0 28px 28px;margin:-16px -16px 16px;padding:22px 20px 0;display:flex;flex-direction:column}
+.hero .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.hero .hi{font-size:13px;color:var(--sky);font-weight:600}
+.hero .nm{font-size:22px;font-weight:800;line-height:1.15}
+.hcount{background:var(--khaki);color:#2A2112;font-weight:800;padding:8px 12px;border-radius:12px;box-shadow:0 4px 0 var(--khakid);display:flex;flex-direction:column;align-items:center;line-height:1.1;border:0;flex:none}
+.hcount b{font-size:20px}.hcount small{font-size:11px}
+.hero .mid{display:flex;align-items:flex-end;gap:8px;margin-top:12px}
+.hero .duo{width:190px;flex:none}
+.hero .last{display:flex;flex-direction:column;gap:6px;padding-bottom:22px}
+.hero .last b{font-size:34px;line-height:1}
+.chip{display:inline-block;font-size:12px;font-weight:800;padding:4px 8px;border-radius:8px;align-self:flex-start}
+.chip.ok{background:var(--tkp);color:#fff}.chip.no{background:var(--twk);color:#fff}.chip.na{background:var(--navy2);color:var(--sky)}
+.hero .cta{display:none}
+.hero .txt{display:none}
+@media(min-width:1024px){
+  .hero{margin:0 0 20px;border-radius:24px;padding:26px 28px 0;flex-direction:row;align-items:flex-end;gap:16px;min-height:280px}
+  .hero .txt{flex:1;align-self:center;padding-bottom:26px;display:flex;flex-direction:column;gap:8px}
+  .hero .nm{font-size:34px}
+  .hero .duo{width:300px}
+  .hero .mid{margin:0}
+  .hero .cta{display:inline-flex;align-self:flex-start;margin-top:6px}
+  .hero .top{display:none}
+  .hero .txt{display:flex}
+}
+.homegrid{display:grid;gap:14px}
+@media(min-width:1024px){.homegrid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{border:0;border-radius:16px;padding:14px;color:#fff;text-align:left;display:flex;flex-direction:column;gap:4px;min-height:84px;text-decoration:none;transition:transform .08s,box-shadow .08s}
+.tile:active{transform:translateY(4px)}
+.tile b{font-size:19px;font-weight:800}.tile span{font-size:12px;font-weight:600;opacity:.95}
+.tile.wide{grid-column:span 2;flex-direction:row;align-items:center;justify-content:space-between}
+.tile.navy{background:var(--navy);box-shadow:0 5px 0 var(--navyd)}.tile.twk{background:var(--twk);box-shadow:0 5px 0 var(--twkd)}.tile.tiu{background:var(--tiu);box-shadow:0 5px 0 var(--tiud)}.tile.tkp{background:var(--tkp);box-shadow:0 5px 0 var(--tkpd)}.tile.org{background:var(--org);box-shadow:0 5px 0 var(--orgd)}
+.tile .tag{background:var(--gold);color:#2A2112;border-radius:10px;padding:6px 10px;font-weight:800;font-size:12px;opacity:1}
+@media(min-width:1024px){.tiles.d4{grid-template-columns:repeat(4,minmax(0,1fr))}.tiles.d4 .tile.wide{grid-column:span 1;flex-direction:column;align-items:flex-start}}
+
+/* rencana belajar */
+.planhd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+#planCount{background:var(--navy);color:var(--gold);font-weight:800;font-size:13px;padding:4px 12px;border-radius:999px}
+.bar10{height:10px;border-radius:99px;background:var(--soft);overflow:hidden;margin:6px 0 4px}.bar10 i{display:block;height:100%;background:var(--gold);border-radius:99px}
+.ptask{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
+.ptask .ck{width:24px;height:24px;border-radius:7px;border:2.5px solid #CFC6B2;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#fff}
+.ptask.done .ck{background:var(--ok);border-color:var(--ok)}
+.ptask.done b{text-decoration:line-through;color:var(--muted)}
+.pweek{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
+.pweek div{background:var(--bg);border-radius:10px;padding:6px 2px;font-size:11px;text-align:center;line-height:1.3}
+.pweek div.to{background:#FDF0CF;box-shadow:inset 0 0 0 2px var(--gold)}
+.pweek div b{display:block;font-size:12px}
+.phase{background:var(--bg);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:6px}
+
+/* latihan */
+.mlist{display:grid;gap:12px}
+@media(min-width:720px){.mlist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mcard{display:flex;gap:14px;align-items:center;background:#fff;border-radius:16px;box-shadow:0 4px 0 var(--line);padding:14px}
+.mcard .ic{width:48px;height:48px;border-radius:14px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:13px}
+.mcard .tx{flex:1;display:flex;flex-direction:column;gap:2px}
+.mcard .tx b{font-size:15px}.mcard .tx span{font-size:13px;color:var(--muted)}
+.asp{display:flex;flex-wrap:wrap;gap:8px}
+.asp button{border:0;background:#fff;border-radius:12px;box-shadow:0 3px 0 var(--line);padding:10px 12px;font-weight:700;font-size:13px;display:flex;align-items:center;gap:8px;min-height:44px;text-align:left}
+.asp button i{width:10px;height:10px;border-radius:99px;flex:none;background:#CFC6B2}
+.asp button em{font-style:normal;color:var(--muted);font-weight:700}
+.agroup{margin-bottom:14px}.agroup h3{display:flex;align-items:center;gap:8px}
+
+/* kartu sistem */
+.install{margin-bottom:12px;background:#FFFBEB;box-shadow:0 4px 0 #F3E2A8}
+.install ol{margin:0;padding-left:22px;display:grid;gap:6px;line-height:1.5}
+.install .ico{display:inline-flex;vertical-align:-3px;width:18px;height:18px}
+.upd{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;background:#F0FDF4;box-shadow:0 4px 0 #BFE8CF}
+.firstrun{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;background:#EEF2FC;box-shadow:0 4px 0 #C9D4F2}
+.okline{color:var(--tkpd);font-weight:800}
+.foot{font-size:12px;color:var(--muted);text-align:center;margin:24px 0 8px}
+
+/* tren */
+.trend{margin-top:12px}
+.trend .hd{display:flex;flex-direction:column;gap:2px;font-size:13px}
+.trend svg{display:block;width:100%;height:auto;overflow:visible}
+.trend .pt{cursor:pointer}
+.trendgrid{display:grid;gap:12px}
+@media(min-width:1024px){.trendgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.trendgrid .trend{margin:0}}
+#ttip{position:fixed;z-index:60;background:var(--ink);color:#fff;font-size:12px;line-height:1.4;padding:6px 9px;border-radius:8px;pointer-events:none;display:none;max-width:220px}
+.hist{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:14px;align-items:center}
+.spark{display:flex;gap:4px;align-items:flex-end;height:70px;margin-top:8px}
+.spark div{flex:1;background:var(--tiu);border-radius:4px 4px 0 0;min-height:3px}
+
+/* ===== UJIAN ===== */
+#vExam{min-height:100vh}
+.xbar,.dbar{position:sticky;top:0;z-index:5}
+.exam{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;max-width:1240px;margin:0 auto;padding:14px}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.qtext{font-size:16px;white-space:pre-line;margin-bottom:12px}
+.bacaan{background:#F7F7F7;border:1px solid #D5DBE4;border-radius:6px;padding:10px 12px;font-size:14px;margin-bottom:10px;white-space:pre-line}
+.qimg{display:block;max-width:100%;height:auto;border-radius:6px;margin:4px 0 12px;cursor:zoom-in}
+.qimg.b{border:1px solid var(--line);margin-top:8px}
+.note{background:#FDF0CF;border-radius:8px;padding:6px 10px;font-size:13px;margin-top:8px}
+.qfig{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 14px}
+.qfig .q{width:56px;height:56px;border:2px dashed #94a3b8;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#94a3b8;font-size:22px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;width:100%;border:0}
+.opt .c{flex:1}
+.opt svg{display:block}
+.qnav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.navgrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.nb{border:1px solid #BFC5CF;background:#fff;border-radius:3px;height:32px;font-weight:700;font-size:12px;padding:0}
+.nb.ans{background:#2E8B57;color:#fff;border-color:#2E8B57}
+.nb.flag{background:#F2C200;color:#1B1B1B;border-color:#D4A900}
+.nb.cur{border:2px solid var(--cat);color:var(--cat)}
+.nb.ans.cur{color:#fff;box-shadow:0 0 0 2px #fff inset}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin-top:10px;color:#4A4A4A}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:2px;vertical-align:-3px;margin-right:5px;border:1px solid #BFC5CF}
+.secttl{font-size:12px;font-weight:700;color:#5A6B85;margin:10px 0 6px}
+
+/* mode CAT: polos, Arial */
+#vExam.cat{background:#EEF1F5;font-family:Arial,Helvetica,sans-serif;color:#1B1B1B}
+#vExam.cat .dbar,#vExam.cat #qFb{display:none!important}
+.xbar{background:var(--cat);color:#fff}
+.xbar .in{max-width:1240px;margin:0 auto;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.xbar .who{display:flex;flex-direction:column;gap:1px;min-width:0}
+.xbar .who small{font-size:11px;letter-spacing:.04em;color:#C7D6F2}
+.xbar .who b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xbar .tbox{background:#fff;color:var(--cat);border-radius:4px;padding:4px 10px;text-align:center;flex:none}
+.xbar .tbox small{display:block;font-size:10px;font-weight:700;color:#5A6B85}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:20px}
+.timer.low{color:#C0392B}
+.xbar .fin{background:#C0392B;color:#fff;border:0;border-radius:4px;padding:10px 14px;font-weight:700;font-family:inherit;min-height:44px}
+#vExam.cat .qcard,#vExam.cat .navcard{background:#fff;border:1px solid #D5DBE4;border-radius:4px;padding:16px;box-shadow:none}
+#vExam.cat .qhead{border-bottom:1px solid #E3E7EE;padding-bottom:8px}
+#vExam.cat .pill{background:none;color:#5A6B85;padding:0;font-weight:700}
+#vExam.cat #qNo{font-weight:700;color:#1B1B1B}
+#vExam.cat .qtext{font-size:17px;line-height:1.6}
+#vExam.cat .opt{background:#fff;border:1px solid #D5DBE4;border-radius:4px;padding:11px 12px;font-size:16px;font-family:inherit}
+#vExam.cat .opt .l{width:20px;height:20px;border-radius:99px;border:2px solid #8C96A6;flex:none;font-size:0;position:relative}
+#vExam.cat .opt .c::before{content:attr(data-l) ". ";font-weight:700}
+#vExam.cat .opt.sel{border-color:var(--cat);background:#E8EFFA}
+#vExam.cat .opt.sel .l{border-color:var(--cat)}
+#vExam.cat .opt.sel .l::after{content:"";position:absolute;inset:3px;border-radius:99px;background:var(--cat)}
+#vExam.cat .qnav .btn{font-family:inherit;border-radius:4px;box-shadow:none;font-weight:700;font-size:14px;min-height:44px}
+#vExam.cat #btnPrev{background:#fff;border:1px solid #9AA5B6;color:#1B1B1B}
+#vExam.cat #btnFlag{background:#F2C200;border:1px solid #D4A900;color:#1B1B1B}
+#vExam.cat #btnNext{background:var(--cat);border:1px solid var(--cat)}
+#vExam.cat .navcard h3{font-size:15px;font-weight:700}
+@media(min-width:900px){#vExam.cat .exam{grid-template-columns:minmax(0,1fr) 380px;align-items:start}#vExam.cat .navcard{position:sticky;top:76px}}
+
+/* mode drill: warna-warni, umpan balik instan */
+#vExam.drill .xbar,#vExam.drill .navcard,#vExam.drill #btnFlag,#vExam.drill .qnav{display:none!important}
+.dbar{background:var(--bg)}
+.dbar .in{max-width:1240px;margin:0 auto;padding:12px 14px 6px;display:flex;align-items:center;gap:12px}
+.dbar .x{width:44px;height:44px;border-radius:12px;background:#fff;box-shadow:0 3px 0 var(--line);border:0;display:flex;align-items:center;justify-content:center;flex:none}
+.dbar .prog{flex:1;height:12px;border-radius:99px;background:#E8E1D1;overflow:hidden}.dbar .prog i{display:block;height:100%;background:var(--tiu);border-radius:99px;transition:width .3s}
+.dbar .ct{font-weight:800;white-space:nowrap}
+.dbar .tm{display:flex;align-items:center;gap:4px;background:#fff;border-radius:12px;padding:8px 10px;box-shadow:0 3px 0 var(--line);font-weight:800;font-size:13px;color:var(--orgd);flex:none}
+#vExam.drill .qcard{background:#fff;border-radius:20px;box-shadow:0 5px 0 var(--line);padding:18px}
+#vExam.drill .qcard .pill{font-size:12px}
+#vExam.drill .qtext{font-size:17px;font-weight:600;line-height:1.55}
+#vExam.drill .opt{color:#fff;border-radius:14px;padding:13px 14px;font-weight:800;font-size:15px;transition:transform .08s,box-shadow .08s,background .2s}
+#vExam.drill .opt:active{transform:translateY(4px)}
+#vExam.drill .opt .l{width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;flex:none;font-size:14px}
+#vExam.drill .opt.k0{background:var(--tiu);box-shadow:0 5px 0 var(--tiud)}#vExam.drill .opt.k1{background:var(--twk);box-shadow:0 5px 0 var(--twkd)}#vExam.drill .opt.k2{background:var(--org);box-shadow:0 5px 0 var(--orgd)}#vExam.drill .opt.k3{background:var(--tkp);box-shadow:0 5px 0 var(--tkpd)}#vExam.drill .opt.k4{background:var(--pur);box-shadow:0 5px 0 var(--purd)}
+#vExam.drill .opt.dim{background:#E9E4D8;color:#8A8270;box-shadow:none;font-weight:700}
+#vExam.drill .opt.dim .l{background:rgba(0,0,0,.05)}
+#vExam.drill .opt.okk{background:var(--tkp);box-shadow:0 5px 0 var(--tkpd);color:#fff}
+#vExam.drill .opt.bad{background:var(--twk);box-shadow:0 5px 0 var(--twkd);color:#fff;animation:shake .35s}
+#vExam.drill .opt .sc{background:#fff;color:var(--ink);border-radius:8px;padding:2px 8px;font-size:12px;font-weight:800;flex:none}
+#vExam.drill .opt[disabled]{cursor:default}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#qFb{border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 5px 0 var(--line)}
+#qFb .fh{color:#fff;padding:20px;display:flex;flex-direction:column;align-items:center;gap:10px;position:relative;overflow:hidden}
+#qFb .fh.ok{background:var(--tkp)}#qFb .fh.bad{background:var(--twk)}#qFb .fh.mid{background:var(--org)}
+#qFb .stamp{border:4px solid #fff;border-radius:14px;padding:4px 16px;font-size:26px;font-weight:800;transform:rotate(-8deg);animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
+#qFb .pts{background:#fff;font-weight:800;font-size:14px;padding:5px 14px;border-radius:99px}
+#qFb .fh.ok .pts{color:var(--tkpd)}#qFb .fh.bad .pts{color:var(--twkd)}#qFb .fh.mid .pts{color:var(--orgd)}
+#qFb .fb{padding:16px 18px 18px;display:flex;flex-direction:column;gap:10px}
+#qFb .fb b.t{color:var(--navy)}
+#qFb .fb p{margin:0;font-size:15px;line-height:1.6;white-space:pre-line}
+#qFb .hint{padding:28px 20px;text-align:center;color:var(--muted);font-weight:700;display:flex;flex-direction:column;align-items:center;gap:10px}
+@keyframes pop{0%{transform:scale(.6) rotate(-12deg);opacity:0}60%{transform:scale(1.12) rotate(-6deg);opacity:1}100%{transform:scale(1) rotate(-8deg)}}
+@media(min-width:900px){#vExam.drill .exam{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}#qFb{position:sticky;top:76px}}
+
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(14,31,74,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal .card{max-width:420px;width:100%}
+
+/* ===== PENGUNGKAPAN SKOR ===== */
+#vReveal{min-height:100vh;background:var(--navy2);color:#fff;position:relative;overflow:hidden}
+#vReveal .in{max-width:560px;margin:0 auto;padding:20px;display:flex;flex-direction:column;gap:14px;min-height:100vh;position:relative}
+.cf{position:absolute;top:-20px;width:8px;height:14px;border-radius:2px;animation:fall linear infinite}
+@keyframes fall{0%{transform:translateY(-30px) rotate(0)}100%{transform:translateY(110vh) rotate(540deg)}}
+.rv-duo{display:flex;justify-content:center;position:relative;height:200px;align-items:flex-end}
+.rv-stamp{position:absolute;right:4px;top:6px;border:3px solid var(--gold);color:var(--gold);border-radius:10px;padding:6px 10px;font-weight:800;font-size:14px;line-height:1.15;text-align:center;transform:rotate(-10deg);animation:stamp .55s 1.3s cubic-bezier(.3,1.4,.5,1) both}
+.rv-stamp.no{border-color:#FF9A8F;color:#FF9A8F}
+@keyframes stamp{0%{transform:scale(2.4) rotate(-14deg);opacity:0}70%{transform:scale(.95) rotate(-10deg);opacity:1}100%{transform:scale(1) rotate(-10deg)}}
+.board{background:var(--navyd);border-radius:16px;padding:6px 14px}
+.brow{display:grid;grid-template-columns:56px minmax(0,1fr) 76px 28px;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid #23397A;animation:rowin .35s ease-out both}
+@keyframes rowin{0%{transform:translateX(-16px);opacity:0}100%{transform:none;opacity:1}}
+.brow .p{border-radius:8px;text-align:center;font-weight:800;font-size:13px;padding:4px 0}
+.brow .v{font-size:28px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.brow .s{width:26px;height:26px;border-radius:99px;display:flex;align-items:center;justify-content:center}
+.btot{display:flex;justify-content:space-between;align-items:center;padding:12px 0 8px}
+.btot b{font-size:34px;color:var(--gold);font-variant-numeric:tabular-nums}
+
+/* ===== RAPOR ===== */
+.rhead{background:var(--navy);color:#fff;border-radius:0 0 24px 24px;margin:-16px -16px 16px;padding:20px;display:flex;flex-direction:column;gap:4px}
+.rhead .sub{color:var(--sky);font-size:13px;font-weight:600}
+@media(min-width:1024px){.rhead{margin:0 0 18px;border-radius:24px;padding:24px 28px}}
+.stiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media(min-width:720px){.stiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.stile{background:#fff;border-radius:16px;box-shadow:0 4px 0 var(--line);padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.stile small{font-size:12px;font-weight:700;color:var(--muted)}
+.stile b{font-size:26px;font-weight:800;line-height:1.1}
+.rgrid{display:grid;gap:14px}
+@media(min-width:1024px){.rgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.legendx{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;font-weight:700;color:var(--muted)}
+.legendx span{display:flex;align-items:center;gap:6px}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+.hatch{background:repeating-linear-gradient(135deg,#D9C79F 0 4px,#E9DDC0 4px 8px)}
+.bars{display:flex;gap:6px;border-bottom:1px solid var(--line);padding-top:6px;margin-top:6px}
+.bgrp{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding-bottom:6px}
+.bpair{display:flex;align-items:flex-end;gap:8px}
+.bcol{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:800}
+.bcol i{display:block;width:34px;border-radius:8px 8px 3px 3px;transform-origin:bottom;animation:grow .7s ease-out both}
+@keyframes grow{0%{transform:scaleY(0)}100%{transform:scaleY(1)}}
+@media(min-width:1024px){.bcol i{width:46px}}
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.tabs button{border:0;background:var(--bg);color:var(--muted);font-weight:800;font-size:14px;padding:10px;border-radius:10px;min-height:44px}
+.tabs button.on{color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.radar svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.rtbl{width:100%;border-collapse:collapse;font-size:13px}
+.rtbl th{font-size:11px;color:var(--muted);text-align:right;padding:8px 6px;font-weight:800}
+.rtbl th:first-child{text-align:left}
+.rtbl td{padding:9px 6px;border-bottom:1px solid var(--soft);text-align:right;vertical-align:middle}
+.rtbl td:first-child{text-align:left;font-weight:600}
+.rtbl tr.g th{text-align:left;font-size:13px;padding:14px 6px 6px;border-bottom:2px solid currentColor}
+.rtbl .cap{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.rtbl .cap .m{width:70px;height:6px;border-radius:99px;background:var(--soft);overflow:hidden}.rtbl .cap .m i{display:block;height:100%;border-radius:99px}
+.rtbl .hm{display:none}
+@media(min-width:720px){.rtbl{font-size:14px}.rtbl .hm{display:table-cell}.rtbl .cap .m{width:120px}}
+.st{font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.st.k{background:#DDF3E6;color:#14663B}.st.c{background:#FDF0CF;color:#8A5A00}.st.l{background:#FBE1DE;color:#A12A21}
+.rec{background:#FBE1DE;border-radius:14px;padding:14px;margin-top:12px}
+.rec.soft{background:#FDF6E3}
+details.pb{background:#fff;border-radius:14px;box-shadow:0 3px 0 var(--line);padding:12px 14px;margin-bottom:10px}
+details.pb summary{cursor:pointer;font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mark{font-size:12px;font-weight:800;padding:2px 8px;border-radius:6px}
+.mark.b{background:#DDF3E6;color:#14663B}.mark.s{background:#FBE1DE;color:#A12A21}.mark.k{background:var(--soft);color:var(--muted)}
+.pbopt{display:flex;gap:8px;align-items:flex-start;padding:6px 0;font-size:14px}
+.pbopt .sc{flex:0 0 auto;font-size:12px;font-weight:800;border-radius:6px;padding:1px 7px;margin-top:1px;white-space:nowrap;background:var(--soft)}
+.pbopt.key .sc{background:#DDF3E6;color:#14663B}
+.pbopt.you{font-weight:800}
+.expl{background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:14px;white-space:pre-line}
+textarea{width:100%;font:inherit;border:2px solid var(--line);border-radius:10px;padding:8px;min-height:60px}
+
+/* panduan */
+.card.g{margin-top:14px}.card.g h2{margin:0 0 10px}
+.steps{margin:0;padding-left:22px;display:grid;gap:10px}.steps li{padding-left:4px;line-height:1.55}
+.dots{margin:0;padding-left:20px;display:grid;gap:8px;line-height:1.55}
+.gtable{display:grid}.gtable div{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.gtable div:last-child{border-bottom:0}.gtable span{color:var(--muted);font-size:15px}
+@media(max-width:600px){.gtable div{grid-template-columns:1fr;gap:2px}}
+details.qa{border-top:1px solid var(--line);padding:12px 0}details.qa summary{font-weight:800;cursor:pointer}details.qa p{margin:8px 0 0;color:var(--muted)}
+.vbox{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:var(--navyd)}
+.vbox iframe,.vbox video{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vposter{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;text-decoration:none;text-align:center;padding:16px;background:var(--navy)}
+.vposter .play{width:68px;height:68px;border-radius:50%;background:var(--twk);display:flex;align-items:center;justify-content:center;box-shadow:0 5px 0 var(--twkd)}
+.vposter .play::after{content:"";border-left:22px solid #fff;border-top:13px solid transparent;border-bottom:13px solid transparent;margin-left:6px}
+
+/* zoom gambar, watermark */
+#zoom{position:fixed;inset:0;background:rgba(14,31,74,.92);z-index:50;overflow:auto;display:none;padding:56px 12px 24px}
+#zoom.on{display:block}
+#zoom img{display:block;background:#fff;border-radius:8px;width:auto;max-width:none;min-width:100%;height:auto}
+#zoom .x{position:fixed;top:10px;right:12px;background:#fff;border:0;border-radius:999px;padding:8px 14px;font-weight:800;cursor:pointer}
+#zoom .hint{position:fixed;top:16px;left:16px;color:#E2E8F0;font-size:13px}
+.wm{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden;opacity:.04;display:flex;flex-wrap:wrap;align-content:flex-start;transform:rotate(-24deg) scale(1.4)}
+.wm span{font-weight:800;font-size:18px;padding:28px 34px;white-space:nowrap}
+
+
+.xbar .who{flex:1}
+.xbar .in>.row{flex:none}
+@media(max-width:520px){.xbar .who small{display:none}.xbar .who b{font-size:13px}.xbar .fin{padding:8px 10px}.timer{font-size:17px}}
+.rv-duo .duo{width:210px!important}
+.rv-stamp{top:0;right:0;font-size:12px}
+.bgrp small{font-size:11px;text-align:center;line-height:1.3}
+@media(max-width:520px){.rtbl .cap .m{display:none}.rtbl td,.rtbl th{padding:9px 4px}}
+/* animasi karakter */
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes wave{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
+.bob{animation:bob 3s ease-in-out infinite}.bob2{animation:bob 3s ease-in-out .4s infinite}
+.wave{transform-box:view-box;transform-origin:169px 92px;animation:wave 1.6s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+</style>
+</head>
+<body>
+<div class="wm hidden" id="wm"></div>
+
+<div class="shell" id="shell">
+  <nav id="side" aria-label="Navigasi utama">
+    <div class="brand"><span>CAT</span>101</div>
+    <div class="nav">
+      <button data-tab="vHome" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Beranda</button>
+      <button data-tab="vLatihan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H4z"/><path d="M8 20h8M12 16v4"/></svg>Latihan</button>
+      <button data-tab="vRapor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Rapor</button>
+      <button data-tab="vProfil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profil &amp; pengaturan</button>
+      <button data-tab="vGuide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01"/></svg>Cara pakai</button>
+    </div>
+    <div class="count" id="sideCount"><small style="color:var(--sky);font-weight:600">SKD kamu</small><b id="sideH">Atur tanggal</b><small style="color:var(--sky);font-weight:600" id="sideD">di menu Profil</small></div>
+  </nav>
+
+  <div class="content">
+    <!-- BERANDA -->
+    <main id="vHome" class="page">
+      <section class="hero">
+        <div class="top">
+          <div class="txt0"><div class="hi" id="hHi">Selamat datang,</div><div class="nm" id="hName">Peserta</div></div>
+          <button class="hcount" id="hCount" data-go="vProfil"><b id="hH">H-?</b><small>menuju SKD</small></button>
+        </div>
+        <div class="txt hidden-m">
+          <div class="hi" id="hHi2">Selamat datang,</div><div class="nm" id="hName2">Peserta</div>
+          <div class="hi" id="hMsg" style="font-size:15px;line-height:1.5"></div>
+          <button class="btn gold cta" data-start="skd">Mulai tryout SKD</button>
+        </div>
+        <div class="mid">
+          <svg class="duo" viewBox="0 0 220 194" role="img" aria-label="Dua peserta CPNS berkemeja putih dan bawahan hitam memegang kartu ujian">
+        <ellipse cx="110" cy="186" rx="96" ry="7" fill="#142B66"></ellipse>
+        <g class="bob">
+          <rect x="60" y="138" width="13" height="44" rx="5" fill="#1E2230"></rect>
+          <rect x="77" y="138" width="13" height="44" rx="5" fill="#1E2230"></rect>
+          <ellipse cx="66" cy="183" rx="10" ry="5" fill="#0E1018"></ellipse>
+          <ellipse cx="84" cy="183" rx="10" ry="5" fill="#0E1018"></ellipse>
+          <rect x="51" y="76" width="48" height="68" rx="15" fill="#FFFFFF"></rect>
+          <path d="M66 76 L75 90 L84 76 Z" fill="#E9E4D8"></path>
+          <path d="M75 90 L75 140" stroke="#E9E4D8" stroke-width="2"></path>
+          <path d="M66 78 L75 112 L84 78" stroke="#C8A96B" stroke-width="2" fill="none"></path>
+          <rect x="67" y="110" width="16" height="20" rx="3" fill="#C8A96B"></rect>
+          <rect x="70" y="114" width="10" height="5" rx="1" fill="#fff"></rect>
+          <rect x="70" y="121" width="10" height="2" fill="#7A5F2C"></rect>
+          <rect x="42" y="84" width="13" height="46" rx="6" fill="#FFFFFF"></rect>
+          <circle cx="48" cy="132" r="6" fill="#C98B5B"></circle>
+          <circle cx="75" cy="54" r="22" fill="#C98B5B"></circle>
+          <path d="M53 52 C53 32 97 30 97 50 C93 40 62 38 53 52 Z" fill="#231A12"></path>
+          <circle cx="67" cy="56" r="2.4" fill="#231A12"></circle>
+          <circle cx="83" cy="56" r="2.4" fill="#231A12"></circle>
+          <path d="M68 65 Q75 70 82 65" stroke="#231A12" stroke-width="2.2" fill="none" stroke-linecap="round"></path>
+        </g>
+        <g class="bob2">
+          <path d="M124 136 L166 136 L172 170 L118 170 Z" fill="#1E2230"></path>
+          <rect x="128" y="168" width="10" height="14" rx="4" fill="#D69A6E"></rect>
+          <rect x="152" y="168" width="10" height="14" rx="4" fill="#D69A6E"></rect>
+          <ellipse cx="133" cy="183" rx="9" ry="5" fill="#0E1018"></ellipse>
+          <ellipse cx="157" cy="183" rx="9" ry="5" fill="#0E1018"></ellipse>
+          <rect x="122" y="78" width="46" height="62" rx="15" fill="#FFFFFF"></rect>
+          <path d="M136 78 L145 90 L154 78 Z" fill="#E9E4D8"></path>
+          <path d="M136 80 L145 110 L154 80" stroke="#C8A96B" stroke-width="2" fill="none"></path>
+          <rect x="137" y="108" width="16" height="20" rx="3" fill="#C8A96B"></rect>
+          <rect x="140" y="112" width="10" height="5" rx="1" fill="#fff"></rect>
+          <rect x="140" y="119" width="10" height="2" fill="#7A5F2C"></rect>
+          <g class="wave">
+            <rect x="163" y="58" width="12" height="40" rx="6" fill="#FFFFFF" transform="rotate(18 169 92)"></rect>
+            <circle cx="176" cy="60" r="6" fill="#D69A6E"></circle>
+          </g>
+          <circle cx="145" cy="56" r="21" fill="#D69A6E"></circle>
+          <path d="M124 58 C122 32 168 30 166 58 C162 44 150 40 145 42 C138 40 128 46 124 58 Z" fill="#3A2416"></path>
+          <circle cx="145" cy="31" r="9" fill="#3A2416"></circle>
+          <circle cx="138" cy="58" r="2.3" fill="#231A12"></circle>
+          <circle cx="152" cy="58" r="2.3" fill="#231A12"></circle>
+          <path d="M139 66 Q145 71 151 66" stroke="#231A12" stroke-width="2.2" fill="none" stroke-linecap="round"></path>
+        </g>
+      </svg>
+          <div class="last" id="hLast"></div>
+        </div>
+      </section>
+
+      <div class="card install hidden" id="installCard">
+        <div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:nowrap">
+          <div><b id="inTitle">Pasang di HP-mu</b><div class="muted" id="inSub" style="font-size:14px">Setelah dipasang, simulator punya ikon sendiri di layar utama dan bisa dipakai tanpa internet.</div></div>
+          <button class="btn ghost sm" id="inClose" style="flex:none" aria-label="Tutup">✕</button>
+        </div>
+        <div id="inBody" style="margin-top:10px"></div>
+        <div class="muted" id="offState" style="font-size:13px;margin-top:8px"></div>
+      </div>
+      <div class="card upd hidden" id="updCard">
+        <div><b>Versi baru tersedia</b><div class="muted" style="font-size:14px">Berisi perbaikan dan tambahan soal. Riwayat dan progresmu tetap aman.</div></div>
+        <button class="btn" id="updBtn">Perbarui sekarang</button>
+      </div>
+      <div class="card firstrun hidden" id="firstRun">
+        <div><b>Baru pertama kali?</b><div class="muted" style="font-size:14px">Tonton video tutorialnya dan baca cara pakai singkat. Cukup 3 menit, supaya latihanmu langsung terarah.</div></div>
+        <div class="row" style="gap:8px"><button class="btn" id="frOpen">Buka cara pakai</button><button class="btn ghost" id="frClose">Nanti saja</button></div>
+      </div>
+
+      <div class="homegrid">
+        <div class="card" id="planCard">
+          <div class="planhd"><h2 style="margin:0">Target hari ini</h2><span id="planCount" style="display:none"></span></div>
+          <div id="planBox"></div>
+        </div>
+        <div>
+          <h2 class="sec" style="margin-top:4px">Latihan</h2>
+          <div class="tiles">
+            <button class="tile navy wide" data-start="skd"><span style="display:flex;flex-direction:column;gap:2px;opacity:1"><b>Tryout SKD Penuh</b><span>110 soal · 100 menit · rasa CAT asli</span></span><span class="tag">Simulasi</span></button>
+            <button class="tile twk" data-go="vLatihan" data-sec="aTWK"><b>TWK</b><span>Drill per aspek</span></button>
+            <button class="tile tiu" data-go="vLatihan" data-sec="aTIU"><b>TIU</b><span>Drill + soal generator</span></button>
+            <button class="tile tkp" data-go="vLatihan" data-sec="aTKP"><b>TKP</b><span>Skor 1–5 per opsi</span></button>
+            <button class="tile org" data-go="vRapor"><b>Rapor</b><span>Tren dan aspek lemah</span></button>
+          </div>
+        </div>
+      </div>
+      <h2 class="sec">Tren tryout penuh</h2>
+      <div class="card" id="homeTrend"></div>
+      <p class="foot" id="verLine"></p>
+    </main>
+
+    <!-- LATIHAN -->
+    <main id="vLatihan" class="page hidden">
+      <h1 style="margin-top:6px">Latihan</h1>
+      <h2 class="sec">Simulasi CAT</h2>
+      <p class="muted" style="margin:-4px 0 12px;font-size:14px">Tampilan dan aturan seperti ujian asli: ada waktu, tidak ada pembahasan sampai selesai.</p>
+      <div class="mlist">
+        <div class="mcard"><div class="ic" style="background:var(--navy)">SKD</div><div class="tx"><b>Tryout SKD Penuh</b><span>110 soal (30 TWK, 35 TIU, 45 TKP), 100 menit, ambang 65 / 80 / 166.</span></div><button class="btn sm" data-start="skd">Mulai</button></div>
+        <div class="mcard"><div class="ic" style="background:var(--twk)">TWK</div><div class="tx"><b>Tryout TWK Penuh</b><span>30 soal, 27 menit, ambang 65. Bank <span id="nTwk">280+</span> soal.</span></div><button class="btn sm twk" data-start="twkfull">Mulai</button></div>
+        <div class="mcard"><div class="ic" style="background:var(--tiu)">TIU</div><div class="tx"><b>Tryout TIU Penuh</b><span>35 soal, 32 menit, ambang 80. Bank <span id="nTiu">350+</span> soal plus generator.</span></div><button class="btn sm tiu" data-start="tiufull">Mulai</button></div>
+        <div class="mcard"><div class="ic" style="background:var(--tkp)">TKP</div><div class="tx"><b>Tryout TKP Penuh</b><span>45 soal, 41 menit, ambang 166. Bank <span id="nTkp">1.000+</span> soal.</span></div><button class="btn sm tkp" data-start="tkpfull">Mulai</button></div>
+        <div class="mcard"><div class="ic" style="background:var(--khakid)">Mini</div><div class="tx"><b>Tryout Mini Acak</b><span>16 soal campuran dalam 16 menit, untuk waktu yang sempit.</span></div><button class="btn sm" data-start="mini">Mulai</button></div>
+      </div>
+      <h2 class="sec">Drill cepat</h2>
+      <p class="muted" style="margin:-4px 0 12px;font-size:14px">Langsung tahu benar atau salah di setiap soal, lengkap dengan pembahasannya.</p>
+      <div class="mlist">
+        <div class="mcard"><div class="ic" style="background:var(--tiu)">123</div><div class="tx"><b>Numerik Generator</b><span>Deret, perbandingan X dan Y, soal cerita, berhitung. Soalnya selalu baru.</span></div><button class="btn sm tiu" data-start="deret">Mulai</button></div>
+        <div class="mcard"><div class="ic" style="background:var(--pur)">◆</div><div class="tx"><b>Figural Serial</b><span>10 soal pola gambar dari generator.</span></div><button class="btn sm" style="background:var(--pur);box-shadow:0 4px 0 var(--purd)" data-start="figural">Mulai</button></div>
+        <div class="mcard"><div class="ic" style="background:var(--tkp)">6</div><div class="tx"><b>TKP 6 Aspek</b><span>Satu soal per aspek, skor 1–5 tiap opsi. Cocok untuk pemanasan.</span></div><button class="btn sm tkp" data-start="tkp">Mulai</button></div>
+      </div>
+      <h2 class="sec">Drill per aspek</h2>
+      <p class="muted" style="margin:-4px 0 12px;font-size:14px">10 soal dari satu aspek. Titik warna menunjukkan akurasimu: hijau kuat, kuning cukup, merah lemah, abu belum ada data.</p>
+      <div id="aspBox"></div>
+    </main>
+
+    <!-- RAPOR -->
+    <main id="vRapor" class="page hidden">
+      <h1 style="margin-top:6px">Rapor</h1>
+      <div id="lastBox"></div>
+      <h2 class="sec">Tren dan riwayat</h2>
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><h3 style="margin:0">Riwayat latihan</h3><button class="btn ghost sm" id="btnClear">Hapus riwayat</button></div>
+        <div id="histBox" class="muted" style="margin-top:8px">Belum ada riwayat.</div>
+      </div>
+    </main>
+
+    <!-- PROFIL -->
+    <main id="vProfil" class="page hidden">
+      <h1 style="margin-top:6px">Profil &amp; pengaturan</h1>
+      <div class="card" style="display:grid;gap:16px">
+        <div><label class="f" for="nama">Nama peserta</label><input class="t" id="nama" maxlength="40" placeholder="contoh: Rina Saputri"><div class="muted" style="font-size:12px;margin-top:4px">Muncul di layar ujian dan watermark.</div></div>
+        <div><label class="f" for="skdDate">Tanggal ujian SKD kamu</label><input class="t" type="date" id="skdDate"><div class="muted" style="font-size:12px;margin-top:4px">Lihat di kartu ujian atau pengumuman instansi. Kalau belum keluar, isi perkiraan dulu (SKD CPNS 2026 dijadwalkan Januari sampai Maret 2027).</div></div>
+      </div>
+      <h2 class="sec">Aturan penilaian</h2>
+      <div class="stiles">
+        <div class="stile"><small>Format penuh</small><b style="font-size:18px">110 soal · 100 menit</b></div>
+        <div class="stile"><small>Ambang batas</small><b style="font-size:18px">65 / 80 / 166</b></div>
+        <div class="stile"><small>TWK &amp; TIU</small><b style="font-size:18px">Benar 5, salah 0</b></div>
+        <div class="stile"><small>TKP</small><b style="font-size:18px">1 sampai 5</b></div>
+      </div>
+      <h2 class="sec">Bantuan</h2>
+      <div class="card row" style="justify-content:space-between"><div><b>Cara pakai &amp; video tutorial</b><div class="muted" style="font-size:14px">Panduan 3 menit untuk memulai.</div></div><button class="btn" id="btnGuide">Buka</button></div>
+      <p class="foot">CAT 101 Simulator. Data latihan tersimpan di perangkat ini.</p>
+    </main>
+
+    <!-- PANDUAN -->
+    <main id="vGuide" class="page hidden">
+  <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px">
+    <button class="btn ghost" id="gBack">← Kembali</button>
+    <span class="muted" style="font-size:13px">Cara pakai CAT 101 Simulator</span>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">Video tutorial</h2>
+    <div id="videoSlot"></div>
+  </div>
+
+  <div class="card g">
+    <h2>Mulai dari sini</h2>
+    <ol class="steps">
+      <li><b>Isi nama dan tanggal SKD-mu.</b> Nama muncul di layar ujian. Tanggal SKD dipakai untuk menyusun rencana belajar sampai hari H. Kalau jadwalnya belum keluar, isi perkiraan dulu dan ubah nanti.</li>
+      <li><b>Kerjakan satu Tryout SKD Penuh sebagai diagnosis.</b> 110 soal dalam 100 menit, sekali duduk. Jangan khawatir kalau skornya rendah: hasil ini hanya untuk memetakan aspek mana yang paling lemah.</li>
+      <li><b>Ikuti daftar "Hari ini" di kartu Rencana belajar.</b> Isinya tryout dan drill yang dipilih otomatis dari aspek terlemahmu. Tugas tercentang sendiri setelah dikerjakan.</li>
+      <li><b>Baca pembahasan setiap selesai latihan.</b> Skor naik paling cepat dari memahami kenapa jawabanmu salah, bukan dari menambah jumlah soal.</li>
+      <li><b>Pantau grafik tren.</b> Targetnya garis skor tiap subtes konsisten di atas garis ambang batas (65, 80, 166), bukan sekali lolos saja.</li>
+    </ol>
+  </div>
+
+  <div class="card g">
+    <h2>Pilih latihan yang tepat</h2>
+    <div class="gtable">
+      <div><b>Tryout SKD Penuh</b><span>Simulasi ujian asli. Pakai untuk mengukur kemajuan dan melatih stamina 100 menit, idealnya 1 kali seminggu, lalu makin sering mendekati hari H.</span></div>
+      <div><b>Tryout TWK, TIU, atau TKP Penuh</b><span>Satu subtes dengan jumlah soal dan ambang batas resmi. Pakai kalau satu subtes tertinggal jauh dari yang lain.</span></div>
+      <div><b>Drill per aspek</b><span>10 soal dari satu aspek saja, misalnya TIU silogisme atau TKP pelayanan publik. Dibuka dari tombol rekomendasi di rapor atau dari rencana belajar.</span></div>
+      <div><b>Drill TIU Numerik Generator</b><span>Soal angka yang dibuat otomatis dan selalu baru. Pakai untuk melatih kecepatan hitung, karena soalnya tidak bisa dihafal.</span></div>
+      <div><b>Drill TKP 6 Aspek</b><span>Enam soal, satu per aspek. Cocok untuk pemanasan singkat atau H-1.</span></div>
+      <div><b>Tryout Mini Acak</b><span>16 soal dalam 16 menit, campuran ketiga subtes. Pakai kalau waktumu sedang sempit.</span></div>
+    </div>
+  </div>
+
+  <div class="card g">
+    <h2>Saat mengerjakan</h2>
+    <ul class="dots">
+      <li>Waktu berjalan terus dan ujian otomatis selesai saat waktu habis, sama seperti CAT asli.</li>
+      <li>Kamu bebas pindah nomor lewat panel <b>Nomor soal</b>. Jawaban bisa diubah kapan saja sebelum menekan <b>Selesai</b>.</li>
+      <li>Tombol <b>Ragu-ragu</b> menandai nomor berwarna kuning supaya mudah dicek ulang di akhir.</li>
+      <li>TWK dan TIU: benar 5, salah atau kosong 0, tidak ada pengurangan nilai. Jadi jangan pernah mengosongkan jawaban.</li>
+      <li>TKP: semua opsi bernilai 1 sampai 5, tidak ada yang 0. Pilih yang paling proaktif, solutif, dan sesuai aturan.</li>
+      <li>Soal dengan gambar atau bacaan kecil bisa diketuk untuk diperbesar.</li>
+      <li>Strategi waktu: kerjakan TKP lebih awal atau di tengah selagi fokus masih penuh, dan lewati soal hitungan yang macet lebih dari 1,5 menit.</li>
+    </ul>
+  </div>
+
+  <div class="card g">
+    <h2>Membaca rapor</h2>
+    <ul class="dots">
+      <li><b>Skor per subtes</b> langsung dibandingkan dengan ambang batas. Kamu baru dinyatakan lolos kalau ketiga subtes lolos sekaligus.</li>
+      <li><b>Batang per aspek</b> menunjukkan aspek terlemah. Tombol rekomendasi di bawahnya membuka drill untuk aspek itu.</li>
+      <li><b>Pembahasan</b> ada di setiap soal. Untuk TKP, ditampilkan skor tiap opsi dan alasannya.</li>
+    </ul>
+  </div>
+
+  <div class="card g">
+    <h2>Pertanyaan umum</h2>
+    <details class="qa"><summary>Apakah soalnya sama setiap tryout?</summary><p>Tidak. Soal diambil acak dari bank sesuai komposisi aspek resmi, dan simulator mengutamakan soal yang belum pernah kamu lihat. Opsi jawaban juga diacak, dan sebagian soal angka dibuat baru oleh generator.</p></details>
+    <details class="qa"><summary>Di mana riwayat dan progresku disimpan?</summary><p>Di browser perangkat yang kamu pakai. Gunakan satu perangkat dan satu browser yang sama selama latihan. Kalau kamu ganti perangkat atau menghapus data browser, riwayatnya mulai dari nol.</p></details>
+    <details class="qa"><summary>Skor tryout di sini sama dengan skor asli?</summary><p>Format, jumlah soal, waktu, sistem nilai, dan ambang batasnya mengikuti aturan resmi. Tingkat kesulitan soal asli bisa berbeda, jadi jadikan lolos dengan selisih aman, misalnya 15 sampai 20 poin di atas ambang di tiap subtes, sebagai target.</p></details>
+    <details class="qa"><summary>Saya menemukan soal yang salah atau janggal.</summary><p>Kirim tangkapan layar soalnya ke admin. Setiap laporan dicek dan soalnya diperbaiki di pembaruan berikutnya.</p></details>
+  </div>
+  <div style="height:12px"></div>
+</main>
+  </div>
+
+  <nav id="bnav" aria-label="Navigasi bawah">
+    <button data-tab="vHome" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Beranda</button>
+    <button data-tab="vLatihan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H4z"/><path d="M8 20h8M12 16v4"/></svg>Latihan</button>
+    <button data-tab="vRapor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Rapor</button>
+    <button data-tab="vProfil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profil</button>
+  </nav>
+</div>
+
+<!-- UJIAN -->
+<div id="vExam" class="hidden">
+  <header class="xbar"><div class="in">
+    <div class="who"><small>SIMULASI SELEKSI KOMPETENSI DASAR · CAT 101</small><b id="exWho"></b></div>
+    <div class="row" style="flex-wrap:nowrap;gap:8px">
+      <div class="tbox"><small>SISA WAKTU</small><div class="timer" id="exTimer">00:00</div></div>
+      <button class="fin" id="btnFinish">Selesai</button>
+    </div>
+  </div></header>
+  <header class="dbar"><div class="in">
+    <button class="x" id="dClose" aria-label="Akhiri drill"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="prog"><i id="dProg"></i></div>
+    <span class="ct" id="dCount">1 / 10</span>
+    <span class="tm"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span id="dTimer">00:00</span></span>
+  </div></header>
+  <div class="exam">
+    <div class="qcard">
+      <div class="qhead">
+        <div class="row" style="gap:8px"><span id="qPill" class="pill"></span><span class="muted" id="qAspek" style="font-size:13px"></span></div>
+        <div id="qNo" style="white-space:nowrap"></div>
+      </div>
+      <div class="bacaan hidden" id="qBacaan"></div>
+      <img class="qimg hidden" id="qBacaanImg" alt="Bacaan">
+      <div class="qtext" id="qText"></div>
+      <img class="qimg hidden" id="qImg" alt="Gambar soal">
+      <div class="qfig" id="qFig"></div>
+      <div class="opts" id="qOpts"></div>
+      <div class="qnav">
+        <button class="btn" id="btnPrev">« Sebelumnya</button>
+        <button class="btn" id="btnFlag">Ragu-ragu</button>
+        <button class="btn" id="btnNext">Simpan &amp; lanjut »</button>
+      </div>
+    </div>
+    <div id="qFb" aria-live="polite"></div>
+    <div class="navcard">
+      <h3>Nomor soal</h3>
+      <div id="navWrap"></div>
+      <div class="legend"><span><i style="background:#2E8B57;border-color:#2E8B57"></i>Dijawab</span><span><i style="background:#F2C200;border-color:#D4A900"></i>Ragu-ragu</span><span><i></i>Belum</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- PENGUNGKAPAN SKOR -->
+<div id="vReveal" class="hidden"></div>
+
+<!-- HASIL SESI -->
+<main id="vResult" class="page hidden"></main>
+
+<div class="modal hidden" id="modal"><div class="card">
+  <h2 id="mTitle">Selesaikan ujian?</h2>
+  <p id="mBody" class="muted"></p>
+  <div class="row" style="justify-content:flex-end">
+    <button class="btn ghost" id="mNo">Kembali</button>
+    <button class="btn" id="mYes">Ya, selesai</button>
+  </div>
+</div></div>
+
+
+<script>
+/* ================= KONFIGURASI (ganti di sini saat aturan 2026 terbit) ================= */
+const CONFIG = {
+  full: { TWK: 30, TIU: 35, TKP: 45, menit: 100, pg: { TWK: 65, TIU: 80, TKP: 166 } },
+  khusus: {
+    cumlaude: { label: "Cumlaude / diaspora", total: 311, tiuMin: 85 },
+    afirmasi: { label: "Disabilitas / putra-putri Papua / daerah tertinggal", total: 286, tiuMin: 60 }
+  },
+  poinBenar: 5,
+  // VIDEO TUTORIAL: isi salah satu.
+  //  youtube: ID video atau link YouTube lengkap, misalnya "https://youtu.be/abc123XYZ"
+  //  mp4: nama file video yang diunggah bersama simulator, misalnya "video/tutorial.mp4"
+  //  embedYoutube: true hanya kalau simulator sudah di domain sendiri. Di link claude.ai,
+  //  pemutar YouTube tidak bisa tampil di dalam halaman, jadi dipakai kartu "Tonton di YouTube".
+  video: { youtube: "", mp4: "", embedYoutube: false, judul: "Tutorial CAT 101 Simulator" }
+};
+const LETTERS = ["A","B","C","D","E"];
+const TKP_ASPEK = ["Pelayanan publik","Jejaring kerja","Sosial budaya","Teknologi informasi dan komunikasi","Profesionalisme","Anti radikalisme"];
+
+/* ================= BANK SOAL CONTOH ================= */
+let BANK = [
+  // ---------- TWK ----------
+  { id:"twk-001", sub:"TWK", aspek:"Nasionalisme", text:"Ikrar ketiga dalam Sumpah Pemuda 28 Oktober 1928 menyatakan bahwa putra dan putri Indonesia...",
+    opts:["Mengaku bertumpah darah yang satu, tanah air Indonesia","Mengaku berbangsa yang satu, bangsa Indonesia","Menjunjung bahasa persatuan, bahasa Indonesia","Bersatu dalam satu pemerintahan Indonesia","Mempertahankan kemerdekaan Indonesia"], key:2,
+    bahas:"Sumpah Pemuda memuat tiga ikrar: bertumpah darah satu (tanah air), berbangsa satu, dan menjunjung bahasa persatuan, bahasa Indonesia. Ikrar ketiga adalah tentang bahasa. Opsi D dan E tidak termasuk isi ikrar." },
+  { id:"twk-002", sub:"TWK", aspek:"Pilar negara", text:"Pasal 1 ayat (3) UUD NRI Tahun 1945 menegaskan bahwa...",
+    opts:["Negara Indonesia ialah negara kesatuan yang berbentuk republik","Kedaulatan berada di tangan rakyat","Negara Indonesia adalah negara hukum","Presiden memegang kekuasaan pemerintahan","Bendera negara ialah Sang Merah Putih"], key:2,
+    bahas:"Pasal 1 ayat (3) hasil amandemen ketiga berbunyi: Negara Indonesia adalah negara hukum. Opsi A adalah Pasal 1 ayat (1), opsi B adalah inti Pasal 1 ayat (2), opsi D adalah Pasal 4 ayat (1), opsi E adalah Pasal 35." },
+  { id:"twk-003", sub:"TWK", aspek:"Pilar negara", text:"Semboyan Bhinneka Tunggal Ika berasal dari kitab...",
+    opts:["Negarakertagama karya Mpu Prapanca","Sutasoma karya Mpu Tantular","Arjunawiwaha karya Mpu Kanwa","Pararaton","Bharatayudha karya Mpu Sedah dan Mpu Panuluh"], key:1,
+    bahas:"Bhinneka Tunggal Ika dikutip dari Kakawin Sutasoma karya Mpu Tantular pada masa Majapahit. Negarakertagama juga dari era Majapahit, tetapi bukan sumber semboyan ini." },
+  { id:"twk-004", sub:"TWK", aspek:"Bela negara", text:"Ketentuan bahwa setiap warga negara berhak dan wajib ikut serta dalam upaya pembelaan negara tercantum dalam UUD NRI Tahun 1945 Pasal...",
+    opts:["27 ayat (1)","27 ayat (2)","27 ayat (3)","28 ayat (1)","31 ayat (1)"], key:2,
+    bahas:"Pasal 27 ayat (3) mengatur hak dan kewajiban ikut serta dalam upaya pembelaan negara. Pasal 27 ayat (1) tentang kesamaan di depan hukum, ayat (2) tentang pekerjaan dan penghidupan yang layak, Pasal 31 ayat (1) tentang hak pendidikan." },
+  { id:"twk-005", sub:"TWK", aspek:"Bahasa negara", text:"Ketentuan bahwa Bahasa Negara ialah Bahasa Indonesia diatur dalam UUD NRI Tahun 1945 Pasal...",
+    opts:["35","36","36A","36B","37"], key:1,
+    bahas:"Pasal 36 berbunyi: Bahasa Negara ialah Bahasa Indonesia. Pasal 35 tentang bendera, 36A tentang lambang negara, 36B tentang lagu kebangsaan, Pasal 37 tentang perubahan UUD." },
+  { id:"twk-006", sub:"TWK", aspek:"Integritas", text:"Atasan meminta Anda menandatangani laporan perjalanan dinas untuk kegiatan yang tidak pernah dilaksanakan, dengan alasan anggaran harus terserap sebelum akhir tahun. Sikap yang menunjukkan integritas adalah...",
+    opts:["Menandatangani karena itu perintah atasan","Menandatangani tetapi tidak menerima uangnya","Menolak menandatangani, menjelaskan risikonya, dan melapor melalui saluran pengaduan resmi bila tetap dipaksa","Meminta rekan lain yang menandatangani","Menunda sampai atasan lupa"], key:2,
+    bahas:"Laporan fiktif adalah pelanggaran hukum dan etika, siapa pun yang memerintahkan. Integritas berarti konsisten menolak, menjelaskan alasannya, dan memakai saluran pengaduan resmi bila tekanan berlanjut. Opsi B tetap ikut memalsukan dokumen." },
+  { id:"twk-007", sub:"TWK", aspek:"Nasionalisme", text:"Lambang pohon beringin pada Garuda Pancasila melambangkan sila...",
+    opts:["Pertama","Kedua","Ketiga","Keempat","Kelima"], key:2,
+    bahas:"Pohon beringin melambangkan sila ketiga, Persatuan Indonesia. Bintang untuk sila pertama, rantai sila kedua, kepala banteng sila keempat, padi dan kapas sila kelima." },
+  { id:"twk-008", sub:"TWK", aspek:"Integritas", text:"Seorang ASN menerima bingkisan bernilai tinggi dari pihak yang sedang mengurus izin di unitnya. Tindakan yang tepat adalah...",
+    opts:["Menerima karena diberikan secara sukarela","Menerima lalu membagikannya ke rekan kerja","Menolak, dan bila tidak dapat ditolak, melaporkannya sebagai gratifikasi sesuai ketentuan","Menerima asalkan izinnya tetap diproses sesuai prosedur","Mengembalikan setelah izinnya selesai"], key:2,
+    bahas:"Pemberian dari pihak yang berkepentingan dengan jabatan termasuk gratifikasi. Sikap yang benar adalah menolak, atau melaporkannya sesuai ketentuan bila tidak dapat ditolak. Menerima dengan alasan apa pun tetap berisiko." },
+  // ---------- TIU verbal ----------
+  { id:"tiu-v01", sub:"TIU", aspek:"Verbal: analogi", text:"PISAU : MEMOTONG = ... : ...",
+    opts:["Pena : menulis","Kertas : buku","Guru : sekolah","Air : basah","Dokter : rumah sakit"], key:0,
+    bahas:"Hubungannya adalah alat dan fungsinya. Pisau dipakai untuk memotong, pena dipakai untuk menulis. Air : basah adalah benda dan sifat, bukan alat dan fungsi." },
+  { id:"tiu-v02", sub:"TIU", aspek:"Verbal: analogi", text:"BUKU : PERPUSTAKAAN = ... : ...",
+    opts:["Pelukis : kanvas","Lukisan : galeri","Buku : penulis","Kuas : cat","Museum : sejarah"], key:1,
+    bahas:"Hubungannya adalah benda dan tempat koleksinya disimpan atau dipamerkan. Buku dikoleksi di perpustakaan, lukisan dipamerkan di galeri." },
+  { id:"tiu-v03", sub:"TIU", aspek:"Verbal: silogisme", text:"Semua pegawai yang disiplin mendapat bonus.\nSebagian pegawai bagian keuangan disiplin.\nKesimpulan yang tepat adalah...",
+    opts:["Semua pegawai bagian keuangan mendapat bonus","Sebagian pegawai bagian keuangan mendapat bonus","Semua yang mendapat bonus adalah pegawai keuangan","Pegawai keuangan yang tidak disiplin tetap mendapat bonus","Tidak ada pegawai keuangan yang mendapat bonus"], key:1,
+    bahas:"Premis 1: semua yang disiplin mendapat bonus. Premis 2: sebagian pegawai keuangan disiplin. Maka sebagian pegawai keuangan (yang disiplin itu) pasti mendapat bonus. Opsi lain melampaui isi premis." },
+  { id:"tiu-v04", sub:"TIU", aspek:"Verbal: silogisme", text:"Jika hujan turun, jalan di depan kantor basah.\nPagi ini jalan di depan kantor tidak basah.\nKesimpulan yang tepat adalah...",
+    opts:["Hujan turun pagi ini","Pagi ini tidak hujan","Jalan sudah dikeringkan","Hujan turun tetapi jalan tidak basah","Tidak dapat disimpulkan"], key:1,
+    bahas:"Pola modus tollens: jika p maka q, tidak q, maka tidak p. Karena jalan tidak basah, disimpulkan pagi ini tidak hujan." },
+  { id:"tiu-v05", sub:"TIU", aspek:"Verbal: analitis", text:"Ani lebih tinggi daripada Budi. Budi lebih tinggi daripada Citra. Dedi lebih pendek daripada Citra. Siapa yang paling pendek?",
+    opts:["Ani","Budi","Citra","Dedi","Tidak dapat ditentukan"], key:3,
+    bahas:"Urutan dari tertinggi: Ani, Budi, Citra, Dedi. Dedi paling pendek." },
+  // ---------- TKP ----------
+  { id:"tkp-pp1", sub:"TKP", aspek:"Pelayanan publik", text:"Anda bertugas di loket layanan. Sepuluh menit sebelum jam layanan berakhir, seorang warga lanjut usia datang dengan berkas yang belum lengkap. Yang Anda lakukan...",
+    opts:["Meminta warga datang lagi besok karena layanan hampir tutup","Melayani, menjelaskan kekurangan berkas secara rinci, dan memberi daftar tertulis agar besok cukup sekali datang","Menyarankan warga membaca papan informasi persyaratan","Meminta rekan di loket sebelah untuk melayani","Menjelaskan secara lisan berkas apa saja yang kurang"], scores:[2,5,1,3,4],
+    bahas:"Skor tertinggi diberikan pada respons yang tetap melayani dengan ramah dan menyelesaikan masalah warga secara tuntas (daftar tertulis mencegah warga bolak-balik). Menjelaskan lisan saja baik tetapi kurang tuntas. Mengalihkan ke papan informasi paling rendah karena menghindari pelayanan." },
+  { id:"tkp-pp2", sub:"TKP", aspek:"Pelayanan publik", text:"Seorang warga mengeluhkan lambatnya layanan unit Anda melalui komentar di media sosial instansi. Yang Anda lakukan...",
+    opts:["Membalas dengan menjelaskan bahwa unit sedang kekurangan pegawai","Mengabaikan karena bukan kanal pengaduan resmi","Meneruskan keluhan ke atasan","Menanggapi dengan sopan, mencatat detail keluhannya, menindaklanjuti, lalu mengabarkan hasilnya","Meminta maaf dan berjanji layanan akan diperbaiki"], scores:[1,2,3,5,4],
+    bahas:"Respons terbaik tidak berhenti di permintaan maaf, tetapi mencatat, menindaklanjuti, dan menutup lingkaran dengan memberi kabar. Membela diri di ruang publik mendapat skor terendah." },
+  { id:"tkp-jk1", sub:"TKP", aspek:"Jejaring kerja", text:"Anda memimpin tugas lintas unit. Unit lain terlambat mengirim data yang Anda butuhkan, padahal tenggat laporan tinggal tiga hari. Yang Anda lakukan...",
+    opts:["Menghubungi penanggung jawab di unit tersebut, menyepakati tenggat dan format data bersama, lalu memantau sampai data diterima","Mengirim surat resmi berisi pengingat tenggat","Melaporkan keterlambatan kepada atasan","Menunggu sampai data dikirim","Menyusun laporan dengan data perkiraan sendiri"], scores:[5,4,3,2,1],
+    bahas:"Jejaring kerja menilai kemampuan membangun komunikasi dan kolaborasi langsung. Komunikasi aktif yang disertai kesepakatan konkret mendapat skor 5. Mengarang data perkiraan mendapat skor terendah karena merusak kualitas kerja." },
+  { id:"tkp-jk2", sub:"TKP", aspek:"Jejaring kerja", text:"Rekan baru di tim Anda tampak kesulitan memakai aplikasi persuratan kantor. Yang Anda lakukan...",
+    opts:["Membiarkan karena nanti ia akan terbiasa","Membantu hanya jika ia meminta","Menawarkan bantuan dan membagikan panduan singkat yang Anda pakai","Menyarankan ia mengikuti pelatihan berikutnya","Menyuruhnya bertanya ke bagian TI"], scores:[1,3,5,4,2],
+    bahas:"Inisiatif berbagi pengetahuan dan membantu rekan mendapat skor tertinggi. Menunggu diminta tetap positif tetapi pasif. Membiarkan mendapat skor terendah." },
+  { id:"tkp-sb1", sub:"TKP", aspek:"Sosial budaya", text:"Anda ditempatkan di daerah dengan adat istiadat yang sangat berbeda dari daerah asal Anda. Yang Anda lakukan...",
+    opts:["Mengajukan permohonan pindah","Bergaul terutama dengan sesama pendatang","Menjalankan tugas tanpa ikut kegiatan masyarakat","Bertanya kepada rekan lokal ketika ada kebiasaan yang belum dipahami","Mempelajari adat setempat dan menyesuaikan diri, sambil tetap menjalankan tugas secara profesional"], scores:[1,2,3,4,5],
+    bahas:"Sosial budaya menilai kemampuan beradaptasi di masyarakat majemuk. Respons proaktif mempelajari dan menyesuaikan diri mendapat skor 5. Meminta pindah mendapat skor terendah." },
+  { id:"tkp-sb2", sub:"TKP", aspek:"Sosial budaya", text:"Anda menyusun jadwal rapat tim. Waktu yang paling cocok bagi mayoritas ternyata bertepatan dengan waktu ibadah dua rekan Anda. Yang Anda lakukan...",
+    opts:["Tetap memakai jadwal itu karena disetujui mayoritas","Mengusulkan waktu lain yang memungkinkan semua anggota hadir","Mempersilakan kedua rekan menyusul setelah ibadah","Meminta kedua rekan menyesuaikan waktu ibadahnya","Membagikan notulen kepada kedua rekan setelah rapat"], scores:[2,5,4,1,3],
+    bahas:"Menghormati keberagaman berarti mencari solusi yang mengakomodasi semua pihak. Meminta rekan mengubah waktu ibadah mendapat skor terendah." },
+  { id:"tkp-ti1", sub:"TKP", aspek:"Teknologi informasi dan komunikasi", text:"Instansi Anda mulai menerapkan aplikasi tata naskah elektronik menggantikan surat kertas. Yang Anda lakukan...",
+    opts:["Tetap memakai surat kertas sambil menunggu aplikasi stabil","Memakai aplikasi sebatas yang diwajibkan","Mengikuti pelatihan yang diadakan instansi","Mempelajari aplikasi, memanfaatkannya untuk mempercepat pekerjaan, dan membantu rekan yang kesulitan","Mengusulkan agar penerapan aplikasi ditunda"], scores:[2,3,4,5,1],
+    bahas:"Aspek TIK menilai kemauan memanfaatkan teknologi untuk meningkatkan kinerja. Skor 5 untuk yang memanfaatkan secara aktif dan menularkan ke rekan." },
+  { id:"tkp-ti2", sub:"TKP", aspek:"Teknologi informasi dan komunikasi", text:"Anda menerima email yang mengatasnamakan tim TI kantor dan meminta Anda mengirim kata sandi akun dinas untuk pembaruan sistem. Yang Anda lakukan...",
+    opts:["Mengirim kata sandi karena mengatasnamakan tim TI","Membalas email untuk menanyakan keasliannya","Bertanya kepada rekan apakah mereka menerima email serupa","Tidak menanggapi, lalu menghapus email tersebut","Tidak memberikan kata sandi dan melaporkan email itu ke tim TI melalui kanal resmi"], scores:[1,2,3,4,5],
+    bahas:"Ini ciri phishing. Skor tertinggi: tidak memberikan data dan melaporkan agar rekan lain terlindungi. Membalas email penipu berisiko, jadi skornya rendah." },
+  { id:"tkp-pr1", sub:"TKP", aspek:"Profesionalisme", text:"Anda menyadari ada kesalahan angka pada laporan yang sudah Anda kirim ke atasan kemarin. Yang Anda lakukan...",
+    opts:["Diam saja karena belum ada yang menyadari","Memperbaikinya pada laporan periode berikutnya","Segera memberi tahu atasan, mengirim versi koreksi, dan menjelaskan bagian yang berubah","Memperbaiki file lalu mengirim ulang tanpa penjelasan","Menunggu sampai ada yang bertanya"], scores:[1,3,5,4,2],
+    bahas:"Profesionalisme berarti bertanggung jawab atas pekerjaan. Mengakui dan mengoreksi secara terbuka mendapat skor 5. Mengirim ulang tanpa penjelasan baik tetapi bisa membingungkan penerima." },
+  { id:"tkp-pr2", sub:"TKP", aspek:"Profesionalisme", text:"Rekan satu tim sering meminta Anda menyelesaikan bagian pekerjaannya, sementara pekerjaan Anda sendiri mulai tertunda. Yang Anda lakukan...",
+    opts:["Terus membantu agar hubungan tetap baik","Menolak semua permintaannya","Membicarakan pembagian tugas secara terbuka dengannya, dan melibatkan atasan bila tidak ada perubahan","Mengerjakan pekerjaan Anda dahulu dan membantu jika ada waktu","Mengeluhkan sikapnya kepada rekan lain"], scores:[2,3,5,4,1],
+    bahas:"Respons profesional menjaga kinerja sendiri dan hubungan kerja sekaligus, lewat komunikasi langsung. Membicarakannya di belakang mendapat skor terendah." },
+  { id:"tkp-ar1", sub:"TKP", aspek:"Anti radikalisme", text:"Di grup percakapan alumni beredar pesan yang mengajak membenci kelompok tertentu dengan dalih agama. Yang Anda lakukan...",
+    opts:["Ikut meneruskan pesan tersebut","Mendiamkan saja","Keluar dari grup","Mengingatkan pengirim secara baik-baik","Tidak menyebarkan, mengingatkan anggota grup dengan baik, dan melaporkannya ke kanal resmi bila berisi ajakan kekerasan"], scores:[1,2,3,4,5],
+    bahas:"Anti radikalisme menilai sikap menolak paham kebencian dan kekerasan sekaligus menjaga kerukunan. Respons aktif dan proporsional mendapat skor 5." },
+  { id:"tkp-ar2", sub:"TKP", aspek:"Anti radikalisme", text:"Seorang kenalan mengajak Anda mengikuti kelompok diskusi yang menolak Pancasila sebagai dasar negara. Yang Anda lakukan...",
+    opts:["Ikut bergabung untuk menambah wawasan","Datang sekali untuk melihat isinya","Tidak datang tanpa memberi alasan","Menolak ajakan dengan halus","Menolak dan menjelaskan bahwa Pancasila adalah dasar negara yang juga menjamin kebebasan beragama"], scores:[1,2,3,4,5],
+    bahas:"Skor tertinggi untuk sikap tegas yang disertai penjelasan positif tentang Pancasila. Ikut bergabung mendapat skor terendah." }
+];
+
+/* ================= UTIL ================= */
+const $ = (id) => document.getElementById(id);
+const rand = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const shuffle = (arr) => { const a = arr.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const pick = (arr) => arr[Math.floor(Math.random()*arr.length)];
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rupiah = (n) => "Rp" + n.toLocaleString("id-ID");
+const mem = {};
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return k in mem ? mem[k] : d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){ mem[k] = v; } }
+};
+
+/* ================= GENERATOR TIU ================= */
+function distractors(ans, step){
+  const s = Math.max(1, Math.abs(step));
+  const cands = shuffle([ans+s, ans-s, ans+2*s, ans-2*s, ans+1, ans-1, ans+3, ans+s+1, ans-s-1]).filter(v => v>0 && v!==ans);
+  const out = []; for (const v of cands){ if (!out.includes(v)) out.push(v); if (out.length===4) break; }
+  return out;
+}
+function makeNumericQ(id, aspek, text, ans, ds, bahas, fmt){
+  const opts = shuffle([ans, ...ds]);
+  const f = fmt || (v => typeof v==="number" ? (v>=1000 ? v.toLocaleString("id-ID") : String(v)) : v);
+  return { id, sub:"TIU", aspek, text, opts: opts.map(f), key: opts.indexOf(ans), bahas, gen:true };
+}
+const gid = (k) => "gen-" + k + "-" + Date.now() + "-" + rand(0,1e6);
+function genDeret(){
+  const t = rand(0,7); let seq=[], ans, rule, step;
+  if (t===0){ const a=rand(2,30), d=rand(3,12); for(let i=0;i<6;i++) seq.push(a+i*d); ans=a+6*d; step=d; rule=`Setiap suku bertambah ${d}.`; }
+  else if (t===1){ const a=rand(1,5), r=rand(2,3); for(let i=0;i<6;i++) seq.push(a*Math.pow(r,i)); ans=a*Math.pow(r,6); step=seq[5]; rule=`Setiap suku dikalikan ${r}.`; }
+  else if (t===2){ const a=rand(1,10), d1=rand(2,6), b=rand(25,45), d2=rand(2,5);
+    for(let i=0;i<7;i++) seq.push(i%2===0 ? a+(i/2)*d1 : b-((i-1)/2)*d2);
+    ans = b - 3*d2; step = d2;
+    rule = `Ada dua deret yang berselang-seling. Suku ke-1, 3, 5, 7: ${seq[0]}, ${seq[2]}, ${seq[4]}, ${seq[6]} (bertambah ${d1}). Suku ke-2, 4, 6: ${seq[1]}, ${seq[3]}, ${seq[5]} (berkurang ${d2}). Suku berikutnya (ke-8) masuk deret kedua: ${seq[5]} - ${d2} = ${ans}.`; }
+  else if (t===3){ const a=rand(1,10), d=rand(1,4), k=rand(1,3); let v=a; seq.push(v); for(let i=0;i<5;i++){ v=v+d+i*k; seq.push(v);} ans=v+d+5*k; step=d+5*k;
+    rule=`Selisih antarsuku bertambah ${k}: +${d}, +${d+k}, +${d+2*k}, +${d+3*k}, +${d+4*k}, jadi berikutnya +${d+5*k}.`; }
+  else if (t===4){ const a=rand(1,4), c=rand(1,3); let v=a; seq.push(v); for(let i=0;i<5;i++){ v=v*2+c; seq.push(v);} ans=v*2+c; step=c+2;
+    rule=`Setiap suku dikali 2 lalu ditambah ${c}. ${v} x 2 + ${c} = ${ans}.`; }
+  else if (t===5){ // Fibonacci
+    const a=rand(1,6), b=rand(a,a+6); seq=[a,b]; while(seq.length<7) seq.push(seq[seq.length-1]+seq[seq.length-2]);
+    ans = seq[5]+seq[6]; step = seq[6]-seq[5];
+    rule=`Pola Fibonacci: setiap suku adalah jumlah dua suku sebelumnya. Contoh: ${seq[0]} + ${seq[1]} = ${seq[2]}. Suku berikutnya: ${seq[5]} + ${seq[6]} = ${ans}.`; }
+  else if (t===6){ // tiga larik
+    const L=[[rand(1,9),rand(2,5)],[rand(20,40),-rand(2,4)],[rand(2,4),0]], mul=rand(2,3);
+    const val=(j,i)=> j===2 ? L[2][0]*Math.pow(mul,i) : L[j][0]+i*L[j][1];
+    for(let p=0;p<8;p++) seq.push(val(p%3, Math.floor(p/3)));
+    ans = val(2,2); step = Math.max(2, ans - val(2,1));
+    const ds = (j)=>[0,1,2].map(i=>val(j,i)).filter((_,i)=>j*1+3*i<8).join(", ");
+    rule=`Ada tiga deret yang berselang-seling (lompat 3 suku). Deret 1 (suku ke-1, 4, 7): ${ds(0)}, bertambah ${L[0][1]}. Deret 2 (suku ke-2, 5, 8): ${ds(1)}, berkurang ${-L[1][1]}. Deret 3 (suku ke-3, 6, 9): ${val(2,0)}, ${val(2,1)}, ..., dikali ${mul}. Suku ke-9 masuk deret 3: ${val(2,1)} x ${mul} = ${ans}.`; }
+  else { // kuadrat + c
+    const k=rand(1,5), c=rand(-3,5); for(let n=k;n<k+6;n++) seq.push(n*n+c); ans=(k+6)*(k+6)+c; step=2*(k+6)-1;
+    rule=`Setiap suku = n² ${c>=0?"+ "+c:"- "+(-c)}, dengan n = ${k}, ${k+1}, ${k+2}, dan seterusnya. Suku berikutnya: ${k+6}² ${c>=0?"+ "+c:"- "+(-c)} = ${ans}. Tanda yang mudah dilihat: selisih antarsukunya bilangan ganjil berurutan.`; }
+  return makeNumericQ(gid("deret"), "Numerik: deret angka",
+    "Tentukan bilangan berikutnya dari deret berikut:\n" + seq.join(",  ") + ",  ...", ans, distractors(ans, step), rule);
+}
+function genHitung(){
+  const t = rand(0,3);
+  if (t===0){
+    const p = pick([10,15,20,25,30,35,40,45,60,75]);
+    const harga = rand(4,48) * 20000;
+    const ans = harga * (100-p) / 100;
+    const ds = [harga*p/100, harga*(100-p+5)/100, harga*(100-p-5)/100, ans - 10000].filter(v=>v>0 && v!==ans);
+    const uniq = [...new Set(ds)].slice(0,4);
+    while (uniq.length<4) uniq.push(ans + 5000*(uniq.length+1));
+    const opts = shuffle([ans, ...uniq]);
+    return { id:gid("hitung"), sub:"TIU", aspek:"Numerik: berhitung",
+      text:`Sebuah printer kantor berharga ${rupiah(harga)} dan mendapat diskon ${p}%. Berapa harga printer setelah diskon?`,
+      opts: opts.map(rupiah), key: opts.indexOf(ans),
+      bahas:`Harga setelah diskon = ${100-p}% x ${rupiah(harga)} = ${rupiah(ans)}. Jebakan yang sering muncul: ${rupiah(harga*p/100)} adalah besar potongannya, bukan harga akhirnya.`, gen:true };
+  }
+  if (t===1){ // a% dari b + c% dari d
+    const a=pick([12,15,25,35,45,75]), b=pick([20,40,60,80,120,160]), c=pick([20,30,40,60]), d=pick([25,35,45,55,65,85]);
+    const x=a*b/100, y=c*d/100, ans=x+y;
+    return makeNumericQ(gid("hitung"), "Numerik: berhitung", `${a}% dari ${b} + ${c}% dari ${d} = ...`, ans, distractors(ans, Math.max(1,Math.round(ans/10))).map(v=>v),
+      `${a}% x ${b} = ${x} dan ${c}% x ${d} = ${y}, jadi ${x} + ${y} = ${ans}. Trik cepat: ${a}% dari ${b} sama dengan ${b}% dari ${a}, pilih yang lebih mudah dihitung.`);
+  }
+  if (t===2){ // operasi campuran, urutan kali/bagi dulu
+    const a=rand(12,48), b=rand(3,9), d=rand(3,9), c=d*rand(6,20), e=rand(10,99);
+    const ans = a*b - c/d + e;
+    return makeNumericQ(gid("hitung"), "Numerik: berhitung", `${a} x ${b} - ${c} : ${d} + ${e} = ...`, ans, distractors(ans, rand(3,9)),
+      `Kerjakan perkalian dan pembagian dulu: ${a} x ${b} = ${a*b} dan ${c} : ${d} = ${c/d}. Lalu dari kiri ke kanan: ${a*b} - ${c/d} + ${e} = ${ans}.`);
+  }
+  // pecahan dari bilangan
+  const q=pick([3,4,5,6,8]), p=rand(1,q-1), n=q*rand(12,60), r=pick([2,4,5]), m=r*rand(10,40);
+  const ans = p*n/q + m/r;
+  return makeNumericQ(gid("hitung"), "Numerik: berhitung", `${p}/${q} x ${n} + ${m} : ${r} = ...`, ans, distractors(ans, Math.max(2,Math.round(n/q))),
+    `${p}/${q} x ${n} = ${p} x (${n} : ${q}) = ${p} x ${n/q} = ${p*n/q}. Lalu ${m} : ${r} = ${m/r}. Jumlahnya ${p*n/q} + ${m/r} = ${ans}. Bagi dulu baru kali supaya angkanya tetap kecil.`);
+}
+const XY_OPTS = ["X > Y", "X < Y", "X = Y", "X = -Y", "Hubungan X dan Y tidak dapat ditentukan"];
+function genXY(){
+  const t = rand(0,4); let text, rel, bahas;
+  const cmp = (x,y) => x>y ? 0 : x<y ? 1 : 2;
+  if (t===0){ // persen bertukar
+    const a=pick([12,15,24,35,45,64]), b=pick([20,40,50,60,80]);
+    const sama = Math.random()<0.5, c = sama ? b : b + pick([-10,10]), d = a;
+    const X=a*b/100, Y=c*d/100;
+    text=`X = ${a}% dari ${b}\nY = ${c}% dari ${d}`; rel=cmp(X,Y);
+    bahas=`X = ${a} x ${b} : 100 = ${X}. Y = ${c} x ${d} : 100 = ${Y}. Jadi ${XY_OPTS[rel]}.` + (sama ? ` Trik: a% dari b selalu sama dengan b% dari a, jadi tanpa menghitung pun X = Y.` : "");
+  } else if (t===1){ // pecahan
+    let p,q,r,s; do { q=rand(3,9); p=rand(1,q-1); s=rand(3,9); r=rand(1,s-1); } while (p*s===r*q && Math.random()<0.6);
+    text=`X = ${p}/${q}\nY = ${r}/${s}`; rel=cmp(p*s, r*q);
+    bahas=`Kali silang: X dibandingkan lewat ${p} x ${s} = ${p*s}, Y lewat ${r} x ${q} = ${r*q}. Karena ${p*s} ${rel===0?">":rel===1?"<":"="} ${r*q}, maka ${XY_OPTS[rel]}.`;
+  } else if (t===2){ // kuadrat: tanda tidak diketahui
+    const k=rand(3,12), y=rand(1,k-1), positif = Math.random()<0.35;
+    text=`${positif ? "x adalah bilangan positif dan " : ""}x² = ${k*k}\nX = x\nY = ${y}`;
+    rel = positif ? 0 : 4;
+    bahas = positif ? `x² = ${k*k} memberi x = ${k} atau x = -${k}, tetapi x positif sehingga x = ${k}. Karena ${k} > ${y}, maka X > Y.`
+      : `x² = ${k*k} memberi dua kemungkinan: x = ${k} atau x = -${k}. Kalau x = ${k}, X > Y. Kalau x = -${k}, X < Y. Karena hasilnya bisa dua-duanya, hubungan X dan Y tidak dapat ditentukan. Ini jebakan favorit: jangan lupa akar negatif.`;
+  } else if (t===3){ // sistem persamaan
+    const x=rand(2,15), y = Math.random()<0.25 ? x : rand(2,15), a=rand(2,4), b=rand(1,3);
+    text=`${a}x + ${b===1?"":b}y = ${a*x+b*y}\nx - y = ${x-y}\nX = x\nY = y`; rel=cmp(x,y);
+    bahas = x===y ? `Dari x - y = 0, langsung terlihat x = y. Jadi X = Y tanpa perlu menghitung nilai masing-masing.`
+      : `Dari x - y = ${x-y}, maka x = y ${x-y>=0?"+ "+(x-y):"- "+(y-x)}. Substitusi ke persamaan pertama menghasilkan x = ${x} dan y = ${y}. Bahkan tanpa menghitung, tanda x - y sudah menjawab: ${x-y>0?"positif berarti X > Y":"negatif berarti X < Y"}.`;
+  } else { // rata-rata
+    const base=rand(50,80), arr=shuffle([base-rand(2,9), base, base+rand(2,9), base+rand(10,20)]);
+    const sum=arr.reduce((s,v)=>s+v,0), X=sum/4;
+    const Y = Number.isInteger(X) && Math.random()<0.4 ? X : Math.round(X) + pick([-1,0,1]) || Math.round(X)+1;
+    text=`Nilai empat peserta pelatihan: ${arr.join(", ")}\nX = rata-rata nilai keempat peserta\nY = ${Y}`; rel=cmp(X,Y);
+    bahas=`Jumlah nilai = ${sum}, sehingga rata-rata X = ${sum} : 4 = ${String(X).replace(".",",")}. Dibandingkan dengan Y = ${Y}, maka ${XY_OPTS[rel]}.`;
+  }
+  return { id:gid("xy"), sub:"TIU", aspek:"Numerik: perbandingan kuantitatif", text, opts: XY_OPTS.slice(), key: rel, fixed:true, bahas, gen:true };
+}
+function uniqNum(ans, cands, step){
+  const out=[]; for (const v of cands){ if (Number.isInteger(v) && v>0 && v!==ans && !out.includes(v)) out.push(v); if (out.length===4) break; }
+  for (const v of distractors(ans, step)) { if (out.length===4) break; if (!out.includes(v)) out.push(v); }
+  return out;
+}
+const jam = (m) => String(Math.floor(m/60)%24).padStart(2,"0") + "." + String(m%60).padStart(2,"0");
+function genCerita(){
+  const t = rand(0,4);
+  if (t===0){ // kerja sama
+    const [a,b,c] = pick([[6,3,2],[12,6,4],[10,15,6],[20,30,12],[12,4,3],[24,12,8],[18,9,6],[28,21,12],[15,10,6],[40,10,8]]);
+    return makeNumericQ(gid("cerita"), "Numerik: soal cerita",
+      `Andi dapat menyelesaikan pengarsipan dokumen kantor dalam ${a} hari, sedangkan Budi dalam ${b} hari. Jika mereka bekerja bersama, pekerjaan itu selesai dalam berapa hari?`,
+      c, uniqNum(c, [(a+b)/2, Math.min(a,b)-1, c+1, c+2, c-1], 1),
+      `Dalam sehari Andi menyelesaikan 1/${a} bagian dan Budi 1/${b} bagian. Bersama: 1/${a} + 1/${b} = ${a+b}/${a*b} bagian per hari, jadi selesai dalam ${a*b} : ${a+b} = ${c} hari. Rumus cepat: (a x b) : (a + b). Jebakan: rata-rata ${(a+b)/2} hari itu keliru, karena bekerja bersama pasti lebih cepat daripada yang tercepat sendirian.`);
+  }
+  if (t===1){ // jarak, kecepatan, waktu
+    const v=pick([40,45,50,60,72,80]), menit=pick([45,50,75,90,100,105,135,150]);
+    const d=v*menit/60; if (!Number.isInteger(d)) return genCerita();
+    const start=rand(6,9)*60+pick([0,15,30,45]), tiba=start+menit;
+    const opts=[jam(tiba), jam(tiba+15), jam(tiba-15), jam(tiba+30), jam(start+Math.round(d/v*100))].filter((x,i,a)=>a.indexOf(x)===i);
+    while (opts.length<5) opts.push(jam(tiba+45+opts.length*5));
+    const o=shuffle(opts.slice(0,5));
+    return { id:gid("cerita"), sub:"TIU", aspek:"Numerik: soal cerita",
+      text:`Sebuah mobil dinas berangkat pukul ${jam(start)} menuju kantor kabupaten yang berjarak ${d} km dengan kecepatan rata-rata ${v} km/jam. Pukul berapa mobil itu tiba?`,
+      opts:o, key:o.indexOf(jam(tiba)),
+      bahas:`Waktu tempuh = jarak : kecepatan = ${d} : ${v} jam = ${menit} menit (${Math.floor(menit/60)} jam ${menit%60} menit). Tiba pukul ${jam(start)} + ${menit} menit = ${jam(tiba)}. Jebakan: jangan membaca hasil desimal jam langsung sebagai menit (misalnya 1,5 jam itu 1 jam 30 menit, bukan 1 jam 50 menit).`, gen:true };
+  }
+  if (t===2){ // persentase untung
+    const p=pick([10,15,20,25,30,40,50]), M=rand(4,40)*10000, J=M*(100+p)/100, salah=Math.round((J-M)/J*100);
+    return makeNumericQ(gid("cerita"), "Numerik: soal cerita",
+      `Koperasi pegawai membeli seragam seharga ${rupiah(M)} per potong dan menjualnya ${rupiah(J)} per potong. Berapa persen keuntungannya?`,
+      p, uniqNum(p, [salah, p+5, p-5, p+10, p*2], 5),
+      `Untung = ${rupiah(J)} - ${rupiah(M)} = ${rupiah(J-M)}. Persentase untung selalu dihitung dari harga beli: ${rupiah(J-M)} : ${rupiah(M)} x 100% = ${p}%. Jebakan: membagi dengan harga jual menghasilkan sekitar ${salah}%, itu keliru.`, v => v + "%");
+  }
+  if (t===3){ // umur
+    const a=rand(6,15), k=rand(3,4), n=rand(3,8), S=(k+1)*a+2*n;
+    return makeNumericQ(gid("cerita"), "Numerik: soal cerita",
+      `Umur ayah sekarang ${k} kali umur anaknya. ${n} tahun lagi, jumlah umur mereka ${S} tahun. Berapa umur anak sekarang?`,
+      a, uniqNum(a, [a+n, (S-2*n)/k, a+1, a-1, Math.round(S/(k+1))], 2),
+      `Misalkan umur anak sekarang = a, maka umur ayah = ${k}a. ${n} tahun lagi jumlahnya (a + ${n}) + (${k}a + ${n}) = ${k+1}a + ${2*n} = ${S}. Jadi ${k+1}a = ${S-2*n} dan a = ${a} tahun. Jebakan: tambahan ${n} tahun berlaku untuk dua orang, jadi totalnya ${2*n}, bukan ${n}.`);
+  }
+  // perbandingan uang
+  let p=rand(2,5), q=rand(p+1,p+4); const unit=rand(2,15)*10000, D=(q-p)*unit, T=(p+q)*unit;
+  return makeNumericQ(gid("cerita"), "Numerik: soal cerita",
+    `Perbandingan anggaran ATK Bagian Umum dan Bagian Keuangan adalah ${p} : ${q}. Selisih anggaran keduanya ${rupiah(D)}. Berapa total anggaran kedua bagian?`,
+    T, uniqNum(T, [q*unit, p*unit, T+unit, T-unit, D*(p+q)], unit), 
+    `Selisih perbandingan ${q} - ${p} = ${q-p} bagian setara ${rupiah(D)}, jadi 1 bagian = ${rupiah(unit)}. Total = ${p+q} bagian x ${rupiah(unit)} = ${rupiah(T)}.`, rupiah);
+}
+function arrowSVG(angle, size){
+  size = size || 56;
+  return `<svg viewBox="0 0 60 60" width="${size}" height="${size}" aria-hidden="true"><rect x="1" y="1" width="58" height="58" rx="8" fill="#fff" stroke="#cbd5e1"/><g transform="rotate(${angle} 30 30)"><line x1="30" y1="46" x2="30" y2="17" stroke="#7c3aed" stroke-width="4" stroke-linecap="round"/><path d="M30 9 L39 21 L21 21 Z" fill="#7c3aed"/><circle cx="30" cy="47" r="4" fill="#f59e0b"/></g></svg>`;
+}
+function genFigural(){
+  const step = pick([45,90,135,-45,-90]);
+  const start = pick([0,45,90,135,180,225,270,315]);
+  const norm = (x) => ((x%360)+360)%360;
+  const seq = [0,1,2,3].map(i => norm(start + i*step));
+  const ans = norm(start + 4*step);
+  const others = shuffle([0,45,90,135,180,225,270,315].filter(a => a!==ans)).slice(0,4);
+  const opts = shuffle([ans, ...others]);
+  const arah = step>0 ? "searah jarum jam" : "berlawanan arah jarum jam";
+  return { id:"gen-fig-"+Date.now()+"-"+rand(0,1e6), sub:"TIU", aspek:"Figural: serial",
+    text:"Perhatikan urutan gambar berikut. Gambar manakah yang tepat untuk mengisi tanda tanya?",
+    fig: seq.map(a => arrowSVG(a)).join("") + `<div class="q">?</div>`,
+    opts: opts.map(a => arrowSVG(a, 48)), key: opts.indexOf(ans),
+    bahas:`Panah berputar ${Math.abs(step)} derajat ${arah} di setiap langkah. Dari gambar keempat, putar sekali lagi ${Math.abs(step)} derajat ${arah}.`, gen:true };
+}
+
+/* ================= PERAKITAN SOAL ================= */
+function seenSet(){ return new Set(store.get("cat101.seen", [])); }
+function markSeen(ids){ const s = seenSet(); ids.forEach(i => s.add(i)); store.set("cat101.seen", [...s]); }
+function pickFresh(pool, n){
+  const seen = seenSet();
+  const fresh = shuffle(pool.filter(q => !seen.has(q.id)));
+  const old = shuffle(pool.filter(q => seen.has(q.id)));
+  return fresh.concat(old).slice(0, n);
+}
+function prepBank(q){
+  // acak urutan opsi, pertahankan kunci atau skor; soal bergambar tidak diacak (huruf tercetak di gambar)
+  const idx = q.fixed ? [0,1,2,3,4] : shuffle([0,1,2,3,4]);
+  const c = Object.assign({}, q, { opts: idx.map(i => q.opts[i]) });
+  if (q.scores) c.scores = idx.map(i => q.scores[i]); else c.key = idx.indexOf(q.key);
+  if (q.alasan) c.alasan = idx.map(i => q.alasan[i]);
+  return c;
+}
+function byAspekOne(sub){
+  const aspek = [...new Set(BANK.filter(q=>q.sub===sub).map(q=>q.aspek))];
+  return aspek.map(a => pickFresh(BANK.filter(q=>q.sub===sub && q.aspek===a), 1)[0]);
+}
+function assemble(mode){
+  if (mode==="mini"){
+    const twk = shuffle(byAspekOne("TWK")).map(prepBank);   // 1 soal per aspek TWK
+    const tiu = pickFresh(BANK.filter(q=>q.sub==="TIU" && /^Verbal/.test(q.aspek)), 2).concat(pickFresh(BANK.filter(q=>q.sub==="TIU" && q.img), 1)).map(prepBank).concat([genDeret(), genHitung()]);
+    const tkp = shuffle(byAspekOne("TKP")).map(prepBank);
+    return { title:"Tryout Mini Acak", qs: twk.concat(tiu, tkp), menit:16, scaledPG:true };
+  }
+  if (mode==="deret"){
+    const g=[genDeret,genDeret,genDeret,genXY,genXY,genCerita,genCerita,genCerita,genHitung,genHitung];
+    return { title:"Drill TIU: Numerik Generator", qs: shuffle(g.map(f=>f())), menit:12, scaledPG:false };
+  }
+  if (mode==="figural"){
+    const qs=[]; for(let i=0;i<10;i++) qs.push(genFigural());
+    return { title:"Drill TIU: Figural Serial", qs, menit:8, scaledPG:false };
+  }
+  if (mode==="tkpfull"){
+    return { title:"Tryout TKP Penuh", qs: tkpSet(), menit:41, scaledPG:false, pgFull:true };
+  }
+  if (mode==="skd"){
+    return { title:"Tryout SKD Penuh", qs: twkSet().concat(tiuSet(), tkpSet()), menit:100, scaledPG:true };
+  }
+  if (mode==="twkfull"){
+    return { title:"Tryout TWK Penuh", qs: twkSet(), menit:27, scaledPG:false, pgFull:true };
+  }
+  if (mode.startsWith("twkasp:")){
+    const a = mode.slice(7);
+    return { title:"Drill TWK: " + a, qs: pickFresh(BANK.filter(q=>q.sub==="TWK" && q.aspek===a), 10).map(prepBank), menit:9, scaledPG:false };
+  }
+  if (mode==="tiufull"){
+    return { title:"Tryout TIU Penuh", qs: tiuSet(), menit:32, scaledPG:false, pgFull:true };
+  }
+  if (mode.startsWith("tiuasp:")){
+    const a = mode.slice(7), plan = TIU_PLAN.find(p => p[0]===a), g = plan && plan[2];
+    let qs = pickFresh(BANK.filter(q=>q.sub==="TIU" && q.aspek===a), g ? 5 : 10).map(prepBank);   // aspek bergenerator: separuh soal asli, separuh soal baru
+    while (qs.length < 10 && g) qs.push(GEN[g]());
+    return { title:"Drill TIU: " + a, qs: shuffle(qs), menit: Math.max(5, Math.round(qs.length * 0.95)), scaledPG:false };
+  }
+  if (mode.startsWith("tkpasp:")){
+    const a = mode.slice(7);
+    return { title:"Drill TKP: " + a, qs: pickFresh(BANK.filter(q=>q.sub==="TKP" && q.aspek===a), 10).map(prepBank), menit:9, scaledPG:false };
+  }
+  return { title:"Drill TKP 6 Aspek", qs: shuffle(byAspekOne("TKP")).map(prepBank), menit:8, scaledPG:false };
+}
+
+/* ================= KOMPOSISI TIU ================= */
+const TIU_PLAN = [  // [aspek, jumlah, generator cadangan]
+  ["Verbal: analogi", 4], ["Verbal: silogisme", 3], ["Verbal: analitis", 3],
+  ["Numerik: deret angka", 4, "deret"], ["Numerik: berhitung", 3, "hitung"], ["Numerik: perbandingan kuantitatif", 2, "xy"], ["Numerik: soal cerita", 6, "cerita"],
+  ["Figural: analogi & ketidaksamaan", 6], ["Figural: serial", 4, "figural"]
+];
+const GEN = { deret: () => genDeret(), hitung: () => genHitung(), xy: () => genXY(), cerita: () => genCerita(), figural: () => genFigural() };
+function tiuSet(){
+  const qs = []; let kurang = 0;
+  TIU_PLAN.forEach(([a, n, g]) => {
+    const pool = BANK.filter(q => q.sub==="TIU" && q.aspek===a);
+    let ambil = pickFresh(pool, g ? Math.max(0, n - 1) : n).map(prepBank);   // sisakan 1 slot untuk generator bila ada
+    while (ambil.length < n && g) ambil.push(GEN[g]());
+    kurang += n - ambil.length; qs.push(...ambil);
+  });
+  if (kurang) qs.push(...pickFresh(BANK.filter(q => q.sub==="TIU" && !qs.some(x => x.id===q.id)), kurang).map(prepBank));
+  return qs;   // urut verbal -> numerik -> figural seperti CAT
+}
+const TIU_ASPEK = TIU_PLAN.map(p => p[0]);
+const TWK_ASPEK = ["Nasionalisme","Integritas","Bela negara","Pilar negara","Bahasa negara"];
+function twkSet(){
+  const qs = [];
+  TWK_ASPEK.forEach(a => qs.push(...pickFresh(BANK.filter(q => q.sub==="TWK" && q.aspek===a), 6)));
+  if (qs.length < 30) qs.push(...pickFresh(BANK.filter(q => q.sub==="TWK" && !qs.some(x => x.id===q.id)), 30 - qs.length));
+  return shuffle(qs).map(prepBank);
+}
+function tkpSet(){
+  const qs = [];
+  shuffle(TKP_ASPEK).forEach((a, i) => qs.push(...pickFresh(BANK.filter(q=>q.sub==="TKP" && q.aspek===a), i < 3 ? 8 : 7)));
+  return shuffle(qs).map(prepBank);
+}
+
+/* ================= UJIAN ================= */
+const DUO = '<svg class="duo" viewBox="0 0 220 194" role="img" aria-label="Dua peserta CPNS berkemeja putih dan bawahan hitam memegang kartu ujian">\n        <ellipse cx="110" cy="186" rx="96" ry="7" fill="#142B66"></ellipse>\n        <g class="bob">\n          <rect x="60" y="138" width="13" height="44" rx="5" fill="#1E2230"></rect>\n          <rect x="77" y="138" width="13" height="44" rx="5" fill="#1E2230"></rect>\n          <ellipse cx="66" cy="183" rx="10" ry="5" fill="#0E1018"></ellipse>\n          <ellipse cx="84" cy="183" rx="10" ry="5" fill="#0E1018"></ellipse>\n          <rect x="51" y="76" width="48" height="68" rx="15" fill="#FFFFFF"></rect>\n          <path d="M66 76 L75 90 L84 76 Z" fill="#E9E4D8"></path>\n          <path d="M75 90 L75 140" stroke="#E9E4D8" stroke-width="2"></path>\n          <path d="M66 78 L75 112 L84 78" stroke="#C8A96B" stroke-width="2" fill="none"></path>\n          <rect x="67" y="110" width="16" height="20" rx="3" fill="#C8A96B"></rect>\n          <rect x="70" y="114" width="10" height="5" rx="1" fill="#fff"></rect>\n          <rect x="70" y="121" width="10" height="2" fill="#7A5F2C"></rect>\n          <rect x="42" y="84" width="13" height="46" rx="6" fill="#FFFFFF"></rect>\n          <circle cx="48" cy="132" r="6" fill="#C98B5B"></circle>\n          <circle cx="75" cy="54" r="22" fill="#C98B5B"></circle>\n          <path d="M53 52 C53 32 97 30 97 50 C93 40 62 38 53 52 Z" fill="#231A12"></path>\n          <circle cx="67" cy="56" r="2.4" fill="#231A12"></circle>\n          <circle cx="83" cy="56" r="2.4" fill="#231A12"></circle>\n          <path d="M68 65 Q75 70 82 65" stroke="#231A12" stroke-width="2.2" fill="none" stroke-linecap="round"></path>\n        </g>\n        <g class="bob2">\n          <path d="M124 136 L166 136 L172 170 L118 170 Z" fill="#1E2230"></path>\n          <rect x="128" y="168" width="10" height="14" rx="4" fill="#D69A6E"></rect>\n          <rect x="152" y="168" width="10" height="14" rx="4" fill="#D69A6E"></rect>\n          <ellipse cx="133" cy="183" rx="9" ry="5" fill="#0E1018"></ellipse>\n          <ellipse cx="157" cy="183" rx="9" ry="5" fill="#0E1018"></ellipse>\n          <rect x="122" y="78" width="46" height="62" rx="15" fill="#FFFFFF"></rect>\n          <path d="M136 78 L145 90 L154 78 Z" fill="#E9E4D8"></path>\n          <path d="M136 80 L145 110 L154 80" stroke="#C8A96B" stroke-width="2" fill="none"></path>\n          <rect x="137" y="108" width="16" height="20" rx="3" fill="#C8A96B"></rect>\n          <rect x="140" y="112" width="10" height="5" rx="1" fill="#fff"></rect>\n          <rect x="140" y="119" width="10" height="2" fill="#7A5F2C"></rect>\n          <g class="wave">\n            <rect x="163" y="58" width="12" height="40" rx="6" fill="#FFFFFF" transform="rotate(18 169 92)"></rect>\n            <circle cx="176" cy="60" r="6" fill="#D69A6E"></circle>\n          </g>\n          <circle cx="145" cy="56" r="21" fill="#D69A6E"></circle>\n          <path d="M124 58 C122 32 168 30 166 58 C162 44 150 40 145 42 C138 40 128 46 124 58 Z" fill="#3A2416"></path>\n          <circle cx="145" cy="31" r="9" fill="#3A2416"></circle>\n          <circle cx="138" cy="58" r="2.3" fill="#231A12"></circle>\n          <circle cx="152" cy="58" r="2.3" fill="#231A12"></circle>\n          <path d="M139 66 Q145 71 151 66" stroke="#231A12" stroke-width="2.2" fill="none" stroke-linecap="round"></path>\n        </g>\n      </svg>';
+const DUO_KHAKI = '<svg class="duo" style="width:230px" viewBox="0 0 230 196" role="img" aria-label="Dua peserta berseragam khaki ASN memegang map SK">\n      <ellipse cx="115" cy="188" rx="100" ry="7" fill="#0E1F4A"></ellipse>\n      <rect x="62" y="138" width="13" height="46" rx="5" fill="#8C7444"></rect>\n      <rect x="79" y="138" width="13" height="46" rx="5" fill="#8C7444"></rect>\n      <ellipse cx="68" cy="185" rx="10" ry="5" fill="#0E1018"></ellipse>\n      <ellipse cx="86" cy="185" rx="10" ry="5" fill="#0E1018"></ellipse>\n      <rect x="53" y="76" width="48" height="68" rx="15" fill="#C8A96B"></rect>\n      <path d="M68 76 L77 90 L86 76 Z" fill="#A88B52"></path>\n      <rect x="58" y="96" width="14" height="10" rx="2" fill="#A88B52"></rect>\n      <rect x="82" y="96" width="14" height="10" rx="2" fill="#A88B52"></rect>\n      <rect x="84" y="88" width="10" height="3" rx="1" fill="#1D3C8F"></rect>\n      <rect x="44" y="84" width="13" height="44" rx="6" fill="#C8A96B"></rect>\n      <rect x="98" y="62" width="12" height="40" rx="6" fill="#C8A96B" transform="rotate(-24 104 96)"></rect>\n      <circle cx="113" cy="62" r="6" fill="#C98B5B"></circle>\n      <circle cx="50" cy="130" r="6" fill="#C98B5B"></circle>\n      <circle cx="77" cy="54" r="22" fill="#C98B5B"></circle>\n      <path d="M55 52 C55 32 99 30 99 50 C95 40 64 38 55 52 Z" fill="#231A12"></path>\n      <path d="M66 55 Q69 52 72 55" stroke="#231A12" stroke-width="2.4" fill="none" stroke-linecap="round"></path>\n      <path d="M82 55 Q85 52 88 55" stroke="#231A12" stroke-width="2.4" fill="none" stroke-linecap="round"></path>\n      <path d="M68 64 Q77 73 86 64" stroke="#231A12" stroke-width="2.4" fill="#fff" stroke-linecap="round"></path>\n      <path d="M128 136 L172 136 L176 172 L124 172 Z" fill="#8C7444"></path>\n      <rect x="132" y="170" width="10" height="14" rx="4" fill="#D69A6E"></rect>\n      <rect x="157" y="170" width="10" height="14" rx="4" fill="#D69A6E"></rect>\n      <ellipse cx="137" cy="185" rx="9" ry="5" fill="#0E1018"></ellipse>\n      <ellipse cx="162" cy="185" rx="9" ry="5" fill="#0E1018"></ellipse>\n      <rect x="126" y="78" width="48" height="62" rx="15" fill="#C8A96B"></rect>\n      <path d="M141 78 L150 90 L159 78 Z" fill="#A88B52"></path>\n      <rect x="156" y="90" width="10" height="3" rx="1" fill="#1D3C8F"></rect>\n      <rect x="118" y="86" width="12" height="38" rx="6" fill="#C8A96B" transform="rotate(30 124 88)"></rect>\n      <rect x="104" y="104" width="34" height="26" rx="3" fill="#1D3C8F" transform="rotate(-8 121 117)"></rect>\n      <rect x="110" y="110" width="22" height="4" rx="1" fill="#F2B600" transform="rotate(-8 121 112)"></rect>\n      <text x="113" y="126" font-size="9" font-weight="800" fill="#fff" transform="rotate(-8 121 122)">SK</text>\n      <circle cx="150" cy="56" r="21" fill="#D69A6E"></circle>\n      <path d="M129 58 C127 32 173 30 171 58 C167 44 155 40 150 42 C143 40 133 46 129 58 Z" fill="#3A2416"></path>\n      <circle cx="150" cy="31" r="9" fill="#3A2416"></circle>\n      <path d="M140 57 Q143 54 146 57" stroke="#231A12" stroke-width="2.4" fill="none" stroke-linecap="round"></path>\n      <path d="M154 57 Q157 54 160 57" stroke="#231A12" stroke-width="2.4" fill="none" stroke-linecap="round"></path>\n      <path d="M142 65 Q150 73 158 65" stroke="#231A12" stroke-width="2.4" fill="#fff" stroke-linecap="round"></path>\n    </svg>';
+const DUO_MINI = '<svg class="duo" style="width:150px" viewBox="0 0 220 194" role="img" aria-label="Dua peserta CPNS berkemeja putih dan bawahan hitam memegang kartu ujian">\n        <ellipse cx="110" cy="186" rx="96" ry="7" fill="#142B66"></ellipse>\n        <g class="bob">\n          <rect x="60" y="138" width="13" height="44" rx="5" fill="#1E2230"></rect>\n          <rect x="77" y="138" width="13" height="44" rx="5" fill="#1E2230"></rect>\n          <ellipse cx="66" cy="183" rx="10" ry="5" fill="#0E1018"></ellipse>\n          <ellipse cx="84" cy="183" rx="10" ry="5" fill="#0E1018"></ellipse>\n          <rect x="51" y="76" width="48" height="68" rx="15" fill="#FFFFFF"></rect>\n          <path d="M66 76 L75 90 L84 76 Z" fill="#E9E4D8"></path>\n          <path d="M75 90 L75 140" stroke="#E9E4D8" stroke-width="2"></path>\n          <path d="M66 78 L75 112 L84 78" stroke="#C8A96B" stroke-width="2" fill="none"></path>\n          <rect x="67" y="110" width="16" height="20" rx="3" fill="#C8A96B"></rect>\n          <rect x="70" y="114" width="10" height="5" rx="1" fill="#fff"></rect>\n          <rect x="70" y="121" width="10" height="2" fill="#7A5F2C"></rect>\n          <rect x="42" y="84" width="13" height="46" rx="6" fill="#FFFFFF"></rect>\n          <circle cx="48" cy="132" r="6" fill="#C98B5B"></circle>\n          <circle cx="75" cy="54" r="22" fill="#C98B5B"></circle>\n          <path d="M53 52 C53 32 97 30 97 50 C93 40 62 38 53 52 Z" fill="#231A12"></path>\n          <circle cx="67" cy="56" r="2.4" fill="#231A12"></circle>\n          <circle cx="83" cy="56" r="2.4" fill="#231A12"></circle>\n          <path d="M68 65 Q75 70 82 65" stroke="#231A12" stroke-width="2.2" fill="none" stroke-linecap="round"></path>\n        </g>\n        <g class="bob2">\n          <path d="M124 136 L166 136 L172 170 L118 170 Z" fill="#1E2230"></path>\n          <rect x="128" y="168" width="10" height="14" rx="4" fill="#D69A6E"></rect>\n          <rect x="152" y="168" width="10" height="14" rx="4" fill="#D69A6E"></rect>\n          <ellipse cx="133" cy="183" rx="9" ry="5" fill="#0E1018"></ellipse>\n          <ellipse cx="157" cy="183" rx="9" ry="5" fill="#0E1018"></ellipse>\n          <rect x="122" y="78" width="46" height="62" rx="15" fill="#FFFFFF"></rect>\n          <path d="M136 78 L145 90 L154 78 Z" fill="#E9E4D8"></path>\n          <path d="M136 80 L145 110 L154 80" stroke="#C8A96B" stroke-width="2" fill="none"></path>\n          <rect x="137" y="108" width="16" height="20" rx="3" fill="#C8A96B"></rect>\n          <rect x="140" y="112" width="10" height="5" rx="1" fill="#fff"></rect>\n          <rect x="140" y="119" width="10" height="2" fill="#7A5F2C"></rect>\n          <g class="wave">\n            <rect x="163" y="58" width="12" height="40" rx="6" fill="#FFFFFF" transform="rotate(18 169 92)"></rect>\n            <circle cx="176" cy="60" r="6" fill="#D69A6E"></circle>\n          </g>\n          <circle cx="145" cy="56" r="21" fill="#D69A6E"></circle>\n          <path d="M124 58 C122 32 168 30 166 58 C162 44 150 40 145 42 C138 40 128 46 124 58 Z" fill="#3A2416"></path>\n          <circle cx="145" cy="31" r="9" fill="#3A2416"></circle>\n          <circle cx="138" cy="58" r="2.3" fill="#231A12"></circle>\n          <circle cx="152" cy="58" r="2.3" fill="#231A12"></circle>\n          <path d="M139 66 Q145 71 151 66" stroke="#231A12" stroke-width="2.2" fill="none" stroke-linecap="round"></path>\n        </g>\n      </svg>';
+/* ================= UJIAN (dua dunia: CAT dan drill) ================= */
+let EX = null, TICK = null;
+const isDrill = (m) => m==="deret" || m==="figural" || m==="tkp" || /^(tkpasp|tiuasp|twkasp):/.test(m);
+function startExam(mode){
+  const nama = ($("nama").value || store.get("cat101.nama", "") || "").trim() || "Peserta";
+  store.set("cat101.nama", nama);
+  const pack = assemble(mode);
+  if (!pack.qs.length){ $("mTitle").textContent = "Soal belum siap"; $("mBody").textContent = "Bank soal masih dimuat atau aspek ini belum punya soal. Coba lagi sebentar."; $("mYes").classList.add("hidden"); $("mNo").textContent = "Tutup"; $("modal").classList.remove("hidden"); return; }
+  $("mYes").classList.remove("hidden"); $("mNo").textContent = "Kembali";
+  EX = { mode, title:pack.title, qs:pack.qs, ans:pack.qs.map(()=>null), flag:pack.qs.map(()=>false), lock:pack.qs.map(()=>false), cur:0,
+         end: Date.now() + pack.menit*60000, menit:pack.menit, scaledPG:pack.scaledPG, pgFull:!!pack.pgFull, nama, startedAt: Date.now(), drill: isDrill(mode) };
+  setWatermark(nama);
+  $("vExam").className = EX.drill ? "drill" : "cat";
+  $("exWho").textContent = `${nama.toUpperCase()} · ${pack.title}`;
+  show("vExam"); buildNav(); renderQ(); tick();
+  clearInterval(TICK); TICK = setInterval(tick, 1000);
+  window.scrollTo(0,0);
+}
+function tick(){
+  if (!EX) return;
+  const left = Math.max(0, EX.end - Date.now());
+  const h = Math.floor(left/3600000), m = Math.floor(left%3600000/60000), s = Math.floor(left%60000/1000);
+  const t = (h ? String(h).padStart(2,"0")+":" : "") + String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+  $("exTimer").textContent = t; $("dTimer").textContent = t;
+  $("exTimer").classList.toggle("low", left < 300000);
+  if (left<=0){ clearInterval(TICK); finishExam(true); }
+}
+function buildNav(){
+  const w = $("navWrap"); w.innerHTML = "";
+  ["TWK","TIU","TKP"].forEach(sub => {
+    const idxs = EX.qs.map((q,i)=>q.sub===sub?i:-1).filter(i=>i>=0);
+    if (!idxs.length) return;
+    const t = document.createElement("div"); t.className="secttl"; t.textContent = sub + " · nomor " + (idxs[0]+1) + "–" + (idxs[idxs.length-1]+1); w.appendChild(t);
+    const g = document.createElement("div"); g.className="navgrid";
+    idxs.forEach(i => { const b=document.createElement("button"); b.className="nb"; b.textContent=i+1; b.dataset.i=i; b.setAttribute("aria-label","Soal "+(i+1)); b.onclick=()=>{EX.cur=i;renderQ();}; g.appendChild(b); });
+    w.appendChild(g);
+  });
+}
+function refreshNav(){
+  document.querySelectorAll("#navWrap .nb").forEach(b => {
+    const i = +b.dataset.i;
+    b.className = "nb" + (EX.flag[i] ? " flag" : EX.ans[i]!==null ? " ans" : "") + (i===EX.cur ? " cur" : "");
+  });
+}
+function optHTML(q, txt, k){
+  return q.gen && txt.startsWith("<svg") ? txt : (txt ? esc(txt) : `<span style="opacity:.8">Pilihan ${LETTERS[k]} pada gambar</span>`);
+}
+function ptsOf(q, a){ return a===null ? 0 : q.scores ? q.scores[a] : (a===q.key ? CONFIG.poinBenar : 0); }
+function renderQ(){
+  const q = EX.qs[EX.cur], i = EX.cur, n = EX.qs.length;
+  $("qPill").className = "pill "+q.sub; $("qPill").textContent = q.sub;
+  $("qAspek").textContent = EX.drill ? q.aspek : "";
+  $("qNo").textContent = EX.drill ? "" : `Soal nomor ${i+1}`;
+  $("qText").textContent = q.text;
+  $("qBacaan").textContent = q.bacaan || ""; $("qBacaan").classList.toggle("hidden", !q.bacaan);
+  if (q.bacaanImg){ $("qBacaanImg").src = q.bacaanImg; $("qBacaanImg").classList.remove("hidden"); } else { $("qBacaanImg").removeAttribute("src"); $("qBacaanImg").classList.add("hidden"); }
+  if (q.img){ $("qImg").src = q.img; $("qImg").classList.remove("hidden"); } else { $("qImg").removeAttribute("src"); $("qImg").classList.add("hidden"); }
+  $("qFig").innerHTML = q.fig || ""; $("qFig").classList.toggle("hidden", !q.fig);
+  const o = $("qOpts"); o.innerHTML = "";
+  if (EX.drill){
+    $("dProg").style.width = ((i + (EX.lock[i]?1:0)) / n * 100) + "%";
+    $("dCount").textContent = `${i+1} / ${n}`;
+    const locked = EX.lock[i], a = EX.ans[i];
+    q.opts.forEach((txt, k) => {
+      const b = document.createElement("button");
+      let cls = "opt k" + k, badge = "";
+      if (locked){
+        if (q.scores){ cls = "opt " + (q.scores[k]===5 ? "okk" : k===a ? (q.scores[k]>=4 ? "k2" : "bad") : "dim"); badge = `<span class="sc">+${q.scores[k]}</span>`; }
+        else cls = "opt " + (k===q.key ? "okk" : k===a ? "bad" : "dim");
+        b.disabled = true;
+      }
+      b.className = cls;
+      b.innerHTML = `<span class="l">${LETTERS[k]}</span><span class="c">${optHTML(q, txt, k)}</span>${badge}`;
+      if (!locked) b.onclick = () => { EX.ans[i] = k; EX.lock[i] = true; renderQ(); if (innerWidth < 900) setTimeout(() => $("qFb").scrollIntoView({ behavior:"smooth", block:"start" }), 60); };
+      o.appendChild(b);
+    });
+    renderFb(q, i);
+  } else {
+    q.opts.forEach((txt, k) => {
+      const b = document.createElement("button");
+      b.className = "opt" + (EX.ans[i]===k ? " sel" : "");
+      b.setAttribute("aria-pressed", EX.ans[i]===k);
+      b.innerHTML = `<span class="l" aria-hidden="true"></span><span class="c" data-l="${LETTERS[k]}">${optHTML(q, txt, k)}</span>`;
+      b.onclick = () => { EX.ans[i] = (EX.ans[i]===k ? null : k); renderQ(); };
+      o.appendChild(b);
+    });
+    $("btnPrev").disabled = i===0;
+    $("btnNext").textContent = i===n-1 ? "Ke nomor 1" : "Simpan & lanjut »";
+    $("btnFlag").textContent = EX.flag[i] ? "Batal ragu" : "Ragu-ragu";
+    refreshNav();
+  }
+}
+function renderFb(q, i){
+  const fb = $("qFb");
+  if (!EX.lock[i]){ fb.innerHTML = `<div class="hint">${DUO_MINI}<span>Pilih jawaban. Umpan balik dan pembahasan langsung muncul di sini.</span></div>`; return; }
+  const a = EX.ans[i], pts = ptsOf(q, a), last = i === EX.qs.length-1;
+  let cls, stamp, sub;
+  if (q.scores){ cls = pts===5 ? "ok" : pts>=3 ? "mid" : "bad"; stamp = pts===5 ? "TERBAIK!" : pts>=3 ? "CUKUP BAIK" : "KURANG TEPAT"; sub = `+${pts} dari 5`; }
+  else { cls = pts ? "ok" : "bad"; stamp = pts ? "TEPAT!" : "KURANG TEPAT"; sub = pts ? "+5 poin" : `Jawaban benar: ${LETTERS[q.key]}`; }
+  const ex = explain(q, { a, pts });
+  fb.innerHTML = `<div class="fh ${cls}"><div class="stamp">${stamp}</div><span class="pts">${esc(sub)}</span></div>
+    <div class="fb">${ex || q.bahasImg ? `<b class="t">Pembahasan</b>` : ""}${ex ? `<p>${esc(ex)}</p>` : ""}${q.bahasImg ? `<img class="qimg b" src="${q.bahasImg}" alt="Pembahasan">` : ""}${q.bahasNote ? `<div class="note">${esc(q.bahasNote)}</div>` : ""}
+    <button class="btn" id="fbNext">${last ? "Lihat hasil drill" : "Soal berikutnya"}</button></div>`;
+  $("fbNext").onclick = () => { if (last) finishExam(false); else { EX.cur++; renderQ(); window.scrollTo({ top:0, behavior:"smooth" }); } };
+}
+function askFinish(){
+  const kosong = EX.ans.filter(a=>a===null).length, ragu = EX.flag.filter(Boolean).length;
+  if (EX.drill){
+    $("mTitle").textContent = "Akhiri drill?";
+    $("mBody").textContent = kosong ? `${kosong} soal belum dijawab dan dihitung 0. Hasil drill tetap tersimpan.` : "Semua soal sudah dijawab.";
+  } else {
+    $("mTitle").textContent = "Selesaikan ujian?";
+    $("mBody").textContent = (kosong ? `Masih ada ${kosong} soal kosong (bernilai 0). ` : "Semua soal sudah dijawab. ") + (ragu ? `${ragu} soal ditandai ragu-ragu.` : "");
+  }
+  $("modal").classList.remove("hidden");
+}
+
+/* ================= SKORING ================= */
+function pgFor(sub, nSoal){
+  const f = CONFIG.full;
+  return Math.ceil(f.pg[sub] / (f[sub]*CONFIG.poinBenar) * nSoal * CONFIG.poinBenar);
+}
+function score(ex){
+  const per = {}, aspek = {}, items = [];
+  ex.qs.forEach((q, i) => {
+    const a = ex.ans[i];
+    const pts = ptsOf(q, a);
+    per[q.sub] = per[q.sub] || { skor:0, max:0, n:0 };
+    per[q.sub].skor += pts; per[q.sub].max += CONFIG.poinBenar; per[q.sub].n++;
+    const k = q.sub + "|" + q.aspek;
+    aspek[k] = aspek[k] || { sub:q.sub, aspek:q.aspek, skor:0, max:0 };
+    aspek[k].skor += pts; aspek[k].max += CONFIG.poinBenar;
+    items.push({ q, a, pts });
+  });
+  const subs = Object.keys(per);
+  const allThree = ["TWK","TIU","TKP"].every(s => per[s]);
+  subs.forEach(s => { per[s].pg = (ex.scaledPG || ex.qs.length===110 || ex.pgFull) ? pgFor(s, per[s].n) : null; per[s].lulus = per[s].pg!==null ? per[s].skor >= per[s].pg : null; });
+  const total = subs.reduce((t,s)=>t+per[s].skor,0), max = subs.reduce((t,s)=>t+per[s].max,0);
+  const lulus = (allThree && ex.scaledPG) || ex.pgFull ? subs.every(s => per[s].lulus) : null;
+  return { per, aspek, items, total, max, lulus };
+}
+
+/* ================= RAPOR TKP ================= */
+function explain(q, it){
+  if (q.bahas) return q.bahas;
+  if (!q.scores) return q.bahasImg ? "" : `Kunci jawaban: ${LETTERS[q.key]}.`;
+  const best = q.scores.indexOf(5);
+  let t = `Jawaban terbaik: ${LETTERS[best]} (skor 5). Aspek yang diuji: ${q.aspek}.`;
+  if (it.a !== null && it.pts < 5) t += ` Jawabanmu mendapat skor ${it.pts}, selisih ${5 - it.pts} poin dari jawaban terbaik.`;
+  return t;
+}
+function tkpInsight(r){
+  const tk = r.items.filter(it => it.q.sub === "TKP");
+  if (tk.length < 6) return "";
+  const n = tk.length, five = tk.filter(it => it.pts === 5).length, low = tk.filter(it => it.a !== null && it.pts <= 2);
+  const kosong = tk.filter(it => it.a === null).length;
+  const hilang = tk.reduce((t, it) => t + (5 - it.pts), 0);
+  const byAsp = {};
+  tk.forEach(it => { const a = it.q.aspek; byAsp[a] = byAsp[a] || { lost: 0, low: 0, n: 0 }; byAsp[a].lost += 5 - it.pts; byAsp[a].n++; if (it.a !== null && it.pts <= 2) byAsp[a].low++; });
+  const worst = Object.entries(byAsp).sort((a, b) => b[1].lost / b[1].n - a[1].lost / a[1].n)[0];
+  const pts = [];
+  pts.push(`Kamu memilih jawaban terbaik (skor 5) di <b>${five} dari ${n}</b> soal TKP. Total ada <b>${hilang} poin</b> yang lepas.`);
+  if (low.length) pts.push(`Ada <b>${low.length} jawaban berisiko</b> (skor 1 atau 2). Jawaban seperti ini biasanya pasif, menghindar, atau melanggar aturan, dan paling cepat menggerus skor.`);
+  else pts.push(`Tidak ada jawaban skor 1 atau 2. Sisa poin yang lepas datang dari memilih jawaban "cukup baik" (skor 3–4), bukan yang paling proaktif.`);
+  if (worst && worst[1].lost) pts.push(`Poin paling banyak lepas di aspek <b>${esc(worst[0])}</b> (rata-rata ${(5 - worst[1].lost / worst[1].n).toFixed(1)} per soal).`);
+  if (kosong) pts.push(`${kosong} soal TKP dibiarkan kosong. Di TKP tidak ada nilai minus, jadi soal kosong selalu rugi minimal 1 poin.`);
+  const pgPer = CONFIG.full.pg.TKP / CONFIG.full.TKP;
+  pts.push(`Patokan aman: rata-rata minimal <b>${pgPer.toFixed(2)} per soal</b> untuk menembus ambang 166 dari 45 soal. Rata-ratamu kali ini <b>${((n * 5 - hilang) / n).toFixed(2)}</b>.`);
+  return `<div class="card" style="margin-top:14px"><h3>Pola jawaban TKP-mu</h3><ul style="margin:4px 0 0;padding-left:18px">${pts.map(p => `<li style="margin-bottom:6px">${p}</li>`).join("")}</ul></div>`;
+}
+
+/* ================= HASIL ================= */
+function finishExam(auto){
+  clearInterval(TICK);
+  $("modal").classList.add("hidden");
+  const r = score(EX);
+  markSeen(EX.qs.filter(q=>!q.gen).map(q=>q.id));
+  const h = store.get("cat101.hist", []);
+  h.push({ t: Date.now(), mode: EX.mode, title: EX.title, total: r.total, max: r.max, lulus: r.lulus,
+           per: Object.fromEntries(Object.entries(r.per).map(([k,v])=>[k,{skor:v.skor,max:v.max}])) });
+  store.set("cat101.hist", h.slice(-30));
+  const AS = store.get("cat101.asp", {});
+  Object.entries(r.aspek).forEach(([k,v]) => { const o = AS[k] || { skor:0, max:0, n:0 };
+    AS[k] = { skor: o.skor*0.8 + v.skor, max: o.max*0.8 + v.max, n: o.n + v.max/CONFIG.poinBenar, t: Date.now() }; });   // bobot hasil lama meluruh 20% per sesi
+  store.set("cat101.asp", AS);
+  const used = Math.round((Math.min(Date.now(), EX.end) - EX.startedAt)/60000);
+  store.set("cat101.last", { t: Date.now(), mode: EX.mode, title: EX.title, nama: EX.nama, used, menit: EX.menit, total: r.total, max: r.max, lulus: r.lulus, per: r.per, aspek: r.aspek, n: EX.qs.length, drill: EX.drill });
+  setWatermark(null);
+  if (EX.drill || !Object.values(r.per).some(v => v.pg !== null)) renderResult(r, auto);
+  else showReveal(r, auto);
+}
+const COLOR = { TWK:"var(--twk)", TIU:"var(--tiu)", TKP:"var(--tkp)" };
+const HEX = { TWK:"#E2483D", TIU:"#2F6BE0", TKP:"#1E9E5A" };
+const DRILL_FOR = { "Numerik: deret angka":"deret", "Numerik: berhitung":"deret", "Numerik: perbandingan kuantitatif":"deret", "Numerik: soal cerita":"deret", "Figural: serial":"figural" };
+const CHECK = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>`;
+const CROSS = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+function showReveal(r, auto){
+  const subs = ["TWK","TIU","TKP"].filter(s => r.per[s]);
+  const lolos = r.lulus === true;
+  const kurang = subs.filter(s => r.per[s].pg !== null && !r.per[s].lulus).map(s => `${s} kurang ${r.per[s].pg - r.per[s].skor}`);
+  const colors = ["#F2B600","#E2483D","#fff","#C8A96B","#1E9E5A","#2F6BE0"];
+  const conf = lolos ? Array.from({length:18}, (_,k) => `<i class="cf" style="left:${(k*53)%100}%;background:${colors[k%6]};animation-duration:${2.4+(k%5)*.4}s;animation-delay:${(k%7)*.35}s"></i>`).join("") : "";
+  const rows = subs.map((s,k) => { const v = r.per[s];
+    return `<div class="brow" style="animation-delay:${.2+k*.3}s"><span class="p" style="background:${COLOR[s]}">${s}</span><span style="font-size:12px;color:#A9B8DE">${v.pg!==null ? "ambang " + v.pg : v.n + " soal"}</span><span class="v">${v.skor}</span>${v.lulus===null ? "<span></span>" : `<span class="s" style="background:${v.lulus ? "var(--tkp)" : "var(--twk)"}" aria-label="${v.lulus ? "lolos" : "belum lolos"}">${v.lulus ? CHECK : CROSS}</span>`}</div>`; }).join("");
+  const msg = lolos
+    ? (subs.some(s => r.per[s].skor - r.per[s].pg < 15) ? "Lolos, tapi ada subtes yang selisihnya tipis. Targetkan 15–20 poin di atas ambang supaya aman di hari H." : "Lolos dengan selisih aman di semua subtes. Pertahankan ritmenya.")
+    : r.lulus === false ? `Belum lolos: ${kurang.join(", ")}. Rapor lengkap menunjukkan aspek mana yang paling cepat menambah poin.` : "";
+  $("vReveal").innerHTML = `${conf}<div class="in">
+    <div class="row" style="justify-content:space-between"><span style="font-size:13px;font-weight:700;color:var(--sky)">${esc(EX.title)} · selesai</span><span style="font-size:12px;font-weight:700;color:var(--sky)">${auto ? "Waktu habis" : Math.round((Math.min(Date.now(), EX.end) - EX.startedAt)/60000) + " menit"}</span></div>
+    <div class="rv-duo">${lolos ? DUO_KHAKI : DUO}${r.lulus===null ? "" : `<div class="rv-stamp ${lolos ? "" : "no"}">${lolos ? "LOLOS<br>AMBANG BATAS" : "BELUM<br>LOLOS"}</div>`}</div>
+    <div class="board">${rows}<div class="btot"><span style="font-weight:800">Total</span><b>${r.total}</b></div></div>
+    ${msg ? `<p style="margin:0;font-size:14px;line-height:1.5;color:var(--sky);text-align:center">${esc(msg)}</p>` : ""}
+    <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:12px">
+      <button class="btn gold" id="rvRapor" style="font-size:16px;padding:15px">Lihat rapor lengkap</button>
+      <button class="btn ghost" id="rvHome" style="background:transparent;color:#fff;border-color:#3A55A0;box-shadow:none">Kembali ke beranda</button>
+    </div></div>`;
+  show("vReveal"); window.scrollTo(0,0);
+  $("rvRapor").onclick = () => renderResult(r, auto);
+  $("rvHome").onclick = () => goTab("vHome");
+}
+
+/* ----- komponen rapor ----- */
+const SHORT = { "Verbal: analogi":"Analogi", "Verbal: silogisme":"Silogisme", "Verbal: analitis":"Analitis", "Numerik: deret angka":"Deret", "Numerik: berhitung":"Berhitung", "Numerik: perbandingan kuantitatif":"Perband.", "Numerik: soal cerita":"Cerita", "Figural: analogi & ketidaksamaan":"Fig. analogi", "Figural: serial":"Fig. serial",
+  "Pelayanan publik":"Pelayanan", "Jejaring kerja":"Jejaring", "Sosial budaya":"Sosbud", "Teknologi informasi dan komunikasi":"TIK", "Profesionalisme":"Profesional", "Anti radikalisme":"Anti radikal", "Bahasa negara":"Bahasa", "Pilar negara":"Pilar", "Bela negara":"Bela negara" };
+const ORDER = { TWK: () => TWK_ASPEK, TIU: () => TIU_ASPEK, TKP: () => TKP_ASPEK };
+const stTag = (p) => p >= 80 ? `<span class="st k">Kuat</span>` : p >= 60 ? `<span class="st c">Cukup</span>` : `<span class="st l">Lemah</span>`;
+function aspList(d, s){
+  const o = ORDER[s]();
+  const ix = (x) => { const i = o.indexOf(x); return i < 0 ? 99 : i; };
+  return Object.values(d.aspek).filter(a => a.sub===s).sort((a,b) => ix(a.aspek) - ix(b.aspek));
+}
+function radarSVG(items, color){
+  const n = items.length, cx = 175, cy = 150, R = 96;
+  const pt = (i, r) => { const a = -Math.PI/2 + 2*Math.PI*i/n; return [cx + r*Math.cos(a), cy + r*Math.sin(a)]; };
+  const P = (arr) => arr.map(([x,y]) => x.toFixed(1)+","+y.toFixed(1)).join(" ");
+  let s = "";
+  for (let k=1;k<=4;k++) s += `<polygon points="${P(items.map((_,i)=>pt(i,R*k/4)))}" fill="none" stroke="#E3DCCB"/>`;
+  items.forEach((_,i) => { const [x,y] = pt(i,R); s += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#E3DCCB"/>`; });
+  s += `<polygon points="${P(items.map((_,i)=>pt(i,R*.8)))}" fill="none" stroke="#B08D45" stroke-width="1.6" stroke-dasharray="5 4"/>`;
+  s += `<polygon points="${P(items.map((it,i)=>pt(i,R*it.p/100)))}" fill="${color}" fill-opacity=".18" stroke="${color}" stroke-width="2.2" stroke-linejoin="round"/>`;
+  items.forEach((it,i) => { const [x,y] = pt(i,R*it.p/100); s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${color}" stroke="#fff" stroke-width="2"/>`; });
+  items.forEach((it,i) => { const [x,y] = pt(i,R+16); const anc = Math.abs(x-cx)<10 ? "middle" : x>cx ? "start" : "end";
+    s += `<text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="${anc}" font-size="12.5" font-weight="700" fill="#4A4334">${esc(SHORT[it.label]||it.label)} ${Math.round(it.p)}%</text>`; });
+  return `<svg width="420" height="300" viewBox="-35 0 420 300" style="width:100%;max-width:440px" role="img" aria-label="Akurasi per aspek: ${esc(items.map(it => (SHORT[it.label]||it.label)+" "+Math.round(it.p)+"%").join(", "))}">${s}</svg>`;
+}
+function reportHTML(d){
+  const subs = ["TWK","TIU","TKP"].filter(s => d.per[s]);
+  let html = `<div class="stiles">`;
+  if (subs.length > 1) html += `<div class="stile"><small>Total</small><b>${d.total}</b><small>dari ${d.max}</small></div>`;
+  subs.forEach(s => { const v = d.per[s];
+    html += `<div class="stile"><small>${s}${v.pg!==null ? " · ambang " + v.pg : ""}</small><b style="color:${COLOR[s]}">${v.skor}</b><small>${v.pg===null ? "dari " + v.max : v.lulus ? `<span style="color:var(--tkpd)">lolos, +${v.skor - v.pg}</span>` : `<span style="color:var(--twkd)">kurang ${v.pg - v.skor}</span>`}</small></div>`; });
+  html += `</div><div class="rgrid">`;
+  const withPg = subs.filter(s => d.per[s].pg !== null);
+  if (withPg.length){
+    const top = Math.max(...withPg.map(s => Math.max(d.per[s].skor, d.per[s].pg))) * 1.1, H = 170;
+    html += `<section class="card"><h2>Skor vs ambang batas</h2><div class="legendx"><span><i class="sw" style="background:var(--navy)"></i>Skormu (warna subtes)</span><span><i class="sw hatch"></i>Ambang batas</span></div>
+      <div class="bars">${withPg.map(s => { const v = d.per[s];
+        return `<div class="bgrp"><div class="bpair" style="height:${H+22}px"><div class="bcol"><span>${v.skor}</span><i style="height:${Math.round(v.skor/top*H)}px;background:${COLOR[s]}"></i></div><div class="bcol" style="color:var(--muted)"><span>${v.pg}</span><i class="hatch" style="height:${Math.round(v.pg/top*H)}px;animation-delay:.15s"></i></div></div><b>${s}</b><small style="font-weight:800;color:${v.lulus ? "var(--tkpd)" : "var(--twkd)"}">${v.lulus ? "+" : ""}${v.skor - v.pg} dari ambang</small></div>`; }).join("")}</div></section>`;
+  }
+  const rsubs = subs.filter(s => aspList(d, s).length >= 3);
+  if (rsubs.length){
+    const first = rsubs.includes("TIU") ? "TIU" : rsubs[0];
+    html += `<section class="card radar" style="display:flex;flex-direction:column;gap:10px"><h2 style="margin:0">Peta akurasi per aspek</h2>
+      ${rsubs.length > 1 ? `<div class="tabs" role="tablist" aria-label="Pilih subtes">${rsubs.map(s => `<button role="tab" data-rt="${s}" aria-selected="${s===first}" class="${s===first?"on":""}" style="${s===first?"background:"+HEX[s]:""}">${s}</button>`).join("")}</div>` : ""}
+      ${rsubs.map(s => `<div data-rp="${s}" class="${s===first?"":"hidden"}">${radarSVG(aspList(d,s).map(a => ({ label:a.aspek, p:a.skor/a.max*100 })), HEX[s])}</div>`).join("")}
+      <div class="legendx" style="justify-content:center"><span><i class="sw" style="height:3px;background:var(--navy)"></i>Akurasimu</span><span><i class="sw" style="height:0;border-top:2px dashed #B08D45"></i>Target aman 80%</span></div></section>`;
+  }
+  html += `</div>`;
+  const all = subs.flatMap(s => aspList(d, s));
+  const weak = all.slice().sort((a,b) => a.skor/a.max - b.skor/b.max)[0];
+  if (weak && weak.skor/weak.max < .8){
+    const dm = drillFor(weak.sub, weak.aspek);
+    html += `<div class="rec"><b style="color:#7A1F18">Paling perlu dilatih: ${esc(weak.sub)} ${esc(weak.aspek)} (${Math.round(weak.skor/weak.max*100)}%)</b>${dm ? `<div style="margin-top:10px"><button class="btn twk sm" data-start="${esc(dm)}">Drill aspek ini sekarang</button></div>` : ""}</div>`;
+  }
+  html += `<section class="card" style="margin-top:14px;padding:16px 10px 8px"><div class="row" style="justify-content:space-between;padding:0 6px"><h2 style="margin:0">Rincian capaian per aspek</h2><span class="muted" style="font-size:12px;font-weight:600">Kuat ≥ 80% · Cukup 60–79% · Lemah &lt; 60%</span></div>
+    <div style="overflow-x:auto"><table class="rtbl"><thead><tr><th scope="col">Aspek</th><th scope="col" class="hm">Jml soal</th><th scope="col">Skor</th><th scope="col">Capaian</th><th scope="col">Status</th></tr></thead><tbody>`;
+  subs.forEach(s => {
+    const L = aspList(d, s), sk = L.reduce((t,a)=>t+a.skor,0), mx = L.reduce((t,a)=>t+a.max,0);
+    html += `<tr class="g" style="color:${COLOR[s]}"><th colspan="5" scope="colgroup">${s} · ${sk} / ${mx}</th></tr>`;
+    L.forEach(a => { const p = Math.round(a.skor/a.max*100);
+      html += `<tr><td>${esc(a.aspek)}</td><td class="hm">${a.max/CONFIG.poinBenar}</td><td style="white-space:nowrap;font-weight:800">${a.skor}/${a.max}</td><td><div class="cap"><span class="m"><i style="width:${p}%;background:${COLOR[s]}"></i></span><b>${p}%</b></div></td><td>${stTag(p)}</td></tr>`; });
+  });
+  html += `</tbody></table></div></section>`;
+  return html;
+}
+function renderResult(r, auto){
+  const d = store.get("cat101.last", null) || {};
+  const st = r.lulus===null ? `<span class="chip na">${EX.drill ? "Drill" : "Mode latihan"}</span>` : r.lulus ? `<span class="chip ok">Lolos ambang batas</span>` : `<span class="chip no">Belum lolos ambang batas</span>`;
+  let html = `<section class="rhead"><button class="btn ghost sm" id="btnHome0" style="align-self:flex-start;background:transparent;color:var(--sky);border-color:#3A55A0;box-shadow:none">← Beranda</button>
+    <h1 style="margin:8px 0 2px">Rapor ${esc(EX.title)}</h1><span class="sub">${esc(EX.nama)} · ${auto ? "waktu habis, jawaban dikirim otomatis · " : ""}${d.used ?? "?"} dari ${EX.menit} menit</span><div style="margin-top:6px">${st}</div></section>`;
+  html += reportHTML({ per:r.per, aspek:r.aspek, total:r.total, max:r.max });
+  if (EX.scaledPG && EX.qs.length !== 110) html += `<p class="muted" style="font-size:12px;margin-top:10px">Ambang batas tryout mini dihitung proporsional dari aturan resmi (TWK 65/150, TIU 80/175, TKP 166/225).</p>`;
+  html += tkpInsight(r);
+  html += `<h2 class="sec">Pembahasan</h2>`;
+  r.items.forEach((it, n) => {
+    const q = it.q;
+    const mk = it.a===null ? `<span class="mark k">Kosong · 0</span>` : q.scores ? `<span class="mark ${it.pts>=4?"b":"s"}">Skor ${it.pts}</span>` : it.pts ? `<span class="mark b">Benar · 5</span>` : `<span class="mark s">Salah · 0</span>`;
+    html += `<details class="pb"><summary><span>${n+1}.</span><span class="pill ${q.sub}">${q.sub}</span><span class="muted" style="font-weight:600;font-size:13px">${esc(q.aspek)}</span>${mk}</summary>
+      ${q.bacaan ? `<div class="bacaan" style="margin-top:8px">${esc(q.bacaan)}</div>` : ""}${q.bacaanImg ? `<img class="qimg" loading="lazy" src="${q.bacaanImg}" alt="Bacaan">` : ""}<div class="qtext" style="margin-top:8px;font-size:15px">${esc(q.text)}</div>${q.fig ? `<div class="qfig">${q.fig}</div>` : ""}${q.img ? `<img class="qimg" loading="lazy" src="${q.img}" alt="Gambar soal">` : ""}`;
+    q.opts.forEach((o,k) => {
+      if (q.img && !o){ const isK = k===q.key; html += `<div class="pbopt${isK?" key":""}${it.a===k?" you":""}"><span style="font-weight:800;width:18px">${LETTERS[k]}</span><span class="sc"${isK?"":' style="visibility:hidden"'}>Kunci</span><span>${it.a===k ? "← jawabanmu" : ""}</span></div>`; return; }
+      const isKey = q.scores ? q.scores[k]===5 : k===q.key;
+      const sc = q.scores ? `Skor ${q.scores[k]}` : (isKey ? "Kunci" : "");
+      const why = q.alasan && q.alasan[k] ? `<div class="muted" style="font-size:13px;margin-top:2px">${esc(q.alasan[k])}</div>` : "";
+      html += `<div class="pbopt${isKey?" key":""}${it.a===k?" you":""}"><span style="font-weight:800;width:18px">${LETTERS[k]}</span>${sc ? `<span class="sc">${sc}</span>` : `<span class="sc" style="visibility:hidden">-</span>`}<span>${q.gen && o.startsWith("<svg") ? o : esc(o)}${it.a===k ? " ← jawabanmu" : ""}${why}</span></div>`;
+    });
+    html += `${explain(q, it) ? `<div class="expl">${esc(explain(q, it))}</div>` : ""}${q.bahasImg ? `<img class="qimg b" loading="lazy" src="${q.bahasImg}" alt="Pembahasan">` : ""}${q.bahasNote ? `<div class="note">${esc(q.bahasNote)}</div>` : ""}
+      <div style="margin-top:8px"><button class="btn ghost sm" data-report="${n}">Laporkan soal ini</button>
+      <div class="hidden" id="rep${n}" style="margin-top:6px"><textarea placeholder="Apa yang keliru? Contoh: kunci jawaban salah, typo, gambar tidak jelas"></textarea>
+      <button class="btn sm" style="margin-top:6px" data-send="${n}">Kirim laporan</button><span class="muted" id="ok${n}" style="font-size:13px;margin-left:8px"></span></div></div></details>`;
+  });
+  html += `<div class="row" style="margin:18px 0 30px;justify-content:center"><button class="btn" id="btnHome">Kembali ke beranda</button><button class="btn ghost" data-start="${esc(EX.mode)}">Ulangi dengan soal baru</button></div>`;
+  $("vResult").innerHTML = html;
+  show("vResult"); window.scrollTo(0,0);
+  $("btnHome").onclick = () => goTab("vHome"); $("btnHome0").onclick = () => goTab("vHome");
+  $("vResult").querySelectorAll("[data-report]").forEach(b => b.onclick = () => $("rep"+b.dataset.report).classList.toggle("hidden"));
+  $("vResult").querySelectorAll("[data-send]").forEach(b => b.onclick = () => {
+    const n = b.dataset.send, box = $("rep"+n).querySelector("textarea");
+    const reps = store.get("cat101.reports", []); reps.push({ id: r.items[n].q.id, note: box.value, t: Date.now() }); store.set("cat101.reports", reps);
+    $("ok"+n).textContent = "Tersimpan. Terima kasih, laporanmu membantu memperbaiki soal.";
+  });
+  bindStarts($("vResult"));
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-rt]"); if (!b) return;
+  const sec = b.closest("section");
+  sec.querySelectorAll("[data-rt]").forEach(x => { const on = x===b; x.classList.toggle("on", on); x.setAttribute("aria-selected", on); x.style.background = on ? HEX[x.dataset.rt] : ""; });
+  sec.querySelectorAll("[data-rp]").forEach(p => p.classList.toggle("hidden", p.dataset.rp !== b.dataset.rt));
+});
+
+/* ================= RIWAYAT & NAVIGASI ================= */
+function drillFor(sub, aspek){
+  return sub==="TKP" ? "tkpasp:" + aspek : sub==="TWK" && TWK_ASPEK.includes(aspek) ? "twkasp:" + aspek : sub==="TIU" && TIU_ASPEK.includes(aspek) ? "tiuasp:" + aspek : (DRILL_FOR[aspek] || null);
+}
+/* ================= RENCANA BELAJAR ================= */
+const DAY = 86400000;
+const dayStart = (t) => { const d = new Date(t); d.setHours(0,0,0,0); return d.getTime(); };
+function weakList(){
+  const AS = store.get("cat101.asp", {});
+  const rows = Object.entries(AS).map(([k,v]) => { const [sub, aspek] = k.split("|"); return { sub, aspek, p: v.skor/v.max, n: v.n }; })
+    .filter(x => x.n >= 3 && drillFor(x.sub, x.aspek));
+  rows.sort((a,b) => a.p - b.p);
+  return rows;
+}
+function planDay(i, ctx){
+  // i = 0 untuk hari ini; ctx menyimpan hari tryout terakhir (bisa simulasi untuk hari ke depan)
+  const left = ctx.left - i;
+  if (left < 0) return null;
+  if (left === 0) return { label:"Hari H", tasks:[], note:"Hari ujian. Tidak perlu latihan lagi: datang lebih awal, bawa kartu ujian dan KTP, dan kerjakan TKP dengan tenang karena semua opsinya bernilai." };
+  if (left === 1) return { label:"Pemanasan", tasks:[{ mode:"tkp", t:"Drill TKP 6 aspek", d:"8 menit, cukup untuk pemanasan" }], note:"Sehari sebelum ujian: jangan tryout penuh. Pemanasan ringan, cek lokasi dan rute, lalu tidur cukup." };
+  const interval = left > 30 ? 7 : left > 7 ? 3 : 2;
+  const tasks = []; let tryout = false;
+  if (ctx.lastFull === null || i + ctx.today - ctx.lastFull >= interval) { tasks.push({ mode:"skd", t:"Tryout SKD penuh", d:"110 soal, 100 menit. Kerjakan sekali duduk seperti ujian asli." }); tryout = true; ctx.lastFull = ctx.today + i; }
+  const W = ctx.weak, nDrill = tryout ? 1 : left > 30 ? 2 : left > 7 ? 3 : 2;
+  if (W.length){
+    for (let k = 0; k < nDrill; k++){
+      const w = W[(i*nDrill + k) % Math.min(W.length, 4)];
+      tasks.push({ mode: drillFor(w.sub, w.aspek), t:`Drill ${w.sub}: ${w.aspek}`, d:`skor rata-ratamu ${Math.round(w.p*100)}%` });
+    }
+  } else if (!tryout) tasks.push({ mode:"mini", t:"Tryout Mini Acak", d:"16 soal, 16 menit, untuk memetakan aspek" });
+  if (!tryout && W.some(w => w.sub==="TIU" && /^Numerik/.test(w.aspek)) && !tasks.some(t => t.mode==="deret")) tasks.push({ mode:"deret", t:"Drill TIU: Numerik Generator", d:"10 soal baru, melatih kecepatan hitung" });
+  const label = left > 30 ? "Fondasi" : left > 7 ? "Intensif" : "Pemantapan";
+  return { label, tasks: [...new Map(tasks.map(t => [t.mode, t])).values()], tryout };
+}
+function renderPlan(){
+  const box = $("planBox"), cnt = $("planCount"), v = store.get("cat101.skd", "");
+  $("skdDate").value = v;
+  if (!v){ cnt.style.display="none"; box.innerHTML = `<div class="muted" style="font-size:14px">Isi tanggal ujianmu, nanti simulator menyusun latihan harian dari aspek terlemahmu sampai hari H.</div>`; return; }
+  const today = dayStart(Date.now()), skd = dayStart(new Date(v + "T00:00:00")), left = Math.round((skd - today)/DAY);
+  if (left < 0){ cnt.style.display="none"; box.innerHTML = `<div class="muted">Tanggal ujian sudah lewat. Ubah tanggalnya kalau kamu punya jadwal ujian berikutnya.</div>`; return; }
+  cnt.style.display=""; cnt.textContent = left === 0 ? "Hari H" : "H-" + left;
+  const h = store.get("cat101.hist", []);
+  const fulls = h.filter(x => x.mode==="skd");
+  const ctx = { left, today, weak: weakList(), lastFull: fulls.length ? dayStart(fulls[fulls.length-1].t) : null };
+  const doneToday = new Set(h.filter(x => dayStart(x.t) === today).map(x => x.mode));
+  // tryout yang sudah dikerjakan hari ini tetap tampil sebagai tugas selesai
+  if (doneToday.has("skd")) ctx.lastFull = today - 99*DAY;
+  const p0 = planDay(0, ctx);
+  let html = "";
+  const fase = { Fondasi:"Fase fondasi: tryout penuh seminggu sekali untuk mengukur, sisanya drill aspek terlemah.", Intensif:"Fase intensif: tryout penuh tiap 3 hari, drill dua sampai tiga aspek terlemah setiap hari.", Pemantapan:"Fase pemantapan: tryout penuh tiap 2 hari untuk melatih stamina dan manajemen waktu 100 menit." };
+  html += `<div class="phase">${p0.note ? esc(p0.note) : esc(fase[p0.label])}</div>`;
+  if (!fulls.length && left > 1) html += `<div class="muted" style="font-size:13px;margin:6px 0">Mulai dengan satu tryout SKD penuh. Hasilnya dipakai untuk menentukan aspek mana yang perlu dilatih duluan.</div>`;
+  else if (!ctx.weak.length && left > 1) html += `<div class="muted" style="font-size:13px;margin:6px 0">Data per aspek masih sedikit. Setelah beberapa latihan, rencana akan otomatis menyasar aspek terlemahmu.</div>`;
+  if (p0.tasks.length){
+    const nDone = p0.tasks.filter(t => doneToday.has(t.mode)).length;
+    html += `<div style="font-weight:800;margin-top:8px">Hari ini <span class="muted" style="font-weight:600">· ${nDone} dari ${p0.tasks.length} selesai</span></div>`;
+    p0.tasks.forEach(t => { const d = doneToday.has(t.mode);
+      html += `<div class="ptask${d?" done":""}"><div class="ck">${d?"✓":""}</div><div><b>${esc(t.t)}</b><div class="muted" style="font-size:12px">${esc(t.d)}</div></div><button class="btn ${d?"ghost":""}" data-start="${esc(t.mode)}" style="padding:8px 12px">${d?"Ulangi":"Mulai"}</button></div>`; });
+  }
+  const week = [];
+  const sim = Object.assign({}, ctx, { lastFull: p0.tryout ? today : ctx.lastFull });
+  for (let i = 1; i <= Math.min(7, left); i++){ const p = planDay(i, sim); if (p) week.push([i, p]); }
+  if (week.length){
+    html += `<div style="font-weight:800;margin-top:14px">Hari-hari berikutnya</div><div class="pweek">` + week.map(([i,p]) => {
+      const d = new Date(today + i*DAY);
+      const isi = left - i === 0 ? "Ujian" : p.tryout ? "Tryout SKD" : p.tasks.length + " drill";
+      return `<div class="${p.tryout || left-i===0 ? "to" : ""}"><b>${d.toLocaleDateString("id-ID",{weekday:"short"})}</b>${d.getDate()}/${d.getMonth()+1}<br>${isi}</div>`; }).join("") + `</div>`;
+  }
+  box.innerHTML = html;
+  bindStarts(box);
+}
+function trendCharts(h){
+  const F = CONFIG.full, subs = ["TWK","TIU","TKP"];
+  const W = 320, H = 110, L = 28, R = 40, T = 10, B = 18;
+  let out = "";
+  subs.forEach(s => {
+    const max = F[s]*CONFIG.poinBenar, pg = F.pg[s];
+    const pts = h.filter(x => x.per && x.per[s] && x.per[s].max === max).slice(-12);
+    if (!pts.length) return;
+    const vals = pts.map(x => x.per[s].skor).concat(pg);
+    const lo = Math.max(0, Math.floor((Math.min(...vals) - 15)/10)*10), hi = Math.min(max, Math.ceil((Math.max(...vals) + 10)/10)*10);
+    const n = pts.length, xs = i => n===1 ? L + (W-L-R)/2 : L + i*(W-L-R)/(n-1), ys = v => T + (1 - (v-lo)/(hi-lo))*(H-T-B);
+    const last = pts[n-1].per[s].skor, prev = n>1 ? pts[n-2].per[s].skor : null, gap = last - pg;
+    const delta = prev===null ? "" : ` · ${last-prev>=0?"naik":"turun"} ${Math.abs(last-prev)} dari sebelumnya`;
+    const status = gap >= 0 ? `<b>Lolos</b>, ${gap} poin di atas ambang` : `<b>Kurang ${-gap} poin</b> dari ambang ${pg}`;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tren skor ${s}: terakhir ${last} dari ${max}, ambang batas ${pg}">`;
+    [lo, hi].forEach(v => svg += `<text x="${L-6}" y="${ys(v)+4}" text-anchor="end" font-size="10" fill="#8A8270">${v}</text>`);
+    svg += `<line x1="${L}" x2="${W-R}" y1="${ys(lo)}" y2="${ys(lo)}" stroke="#E3DCCB"/>`;
+    svg += `<line x1="${L}" x2="${W-R}" y1="${ys(pg)}" y2="${ys(pg)}" stroke="#B08D45" stroke-width="1" stroke-dasharray="4 3"/><text x="${W-R+4}" y="${ys(pg)+4}" font-size="10" fill="#8A8270">ambang ${pg}</text>`;
+    if (n>1) svg += `<polyline fill="none" style="stroke:${COLOR[s]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${pts.map((x,i)=>xs(i)+","+ys(x.per[s].skor)).join(" ")}"/>`;
+    pts.forEach((x,i) => {
+      const v = x.per[s].skor, d = new Date(x.t);
+      const tip = `${d.toLocaleDateString("id-ID",{day:"numeric",month:"short"})} · ${x.title}<br>${s}: <b>${v}</b> / ${max} (${v>=pg?"lolos":"kurang "+(pg-v)})`;
+      svg += `<g class="pt" data-tip="${esc(tip)}"><circle cx="${xs(i)}" cy="${ys(v)}" r="12" fill="transparent"/><circle cx="${xs(i)}" cy="${ys(v)}" r="4" style="fill:${COLOR[s]}" stroke="#fff" stroke-width="2"/></g>`;
+    });
+    svg += `<text x="${Math.min(xs(n-1)+8, W-R+4)}" y="${ys(last)-8}" font-size="11" font-weight="700" fill="#1B1A17">${last}</text></svg>`;
+    out += `<div class="trend"><div class="hd"><span><span class="pill ${s}">${s}</span> ${status}</span><span class="muted">${n} tryout${delta}</span></div>${svg}</div>`;
+  });
+  return out;
+}
+function renderHist(){
+  const h = store.get("cat101.hist", []);
+  const box = $("histBox");
+  if (!h.length){ box.textContent = "Belum ada riwayat."; return; }
+  let html = trendCharts(h); if (html) html = `<div class="muted" style="font-size:13px">Tren skor tryout penuh dibandingkan ambang batas (garis putus-putus). Ketuk titik untuk detail.</div>` + html;
+  const tr = h.filter(x=>x.mode==="mini").slice(-12);
+  if (!html && tr.length){
+    html += `<div class="muted" style="font-size:13px">Tren skor Tryout Mini (persentase dari maksimal)</div><div class="spark">${tr.map(x=>`<div title="${Math.round(x.total/x.max*100)}%" style="height:${Math.max(4,x.total/x.max*100)}%"></div>`).join("")}</div>`;
+  }
+  h.slice(-8).reverse().forEach(x => {
+    const d = new Date(x.t);
+    const st = x.lulus===null ? "" : x.lulus ? `<span class="chip ok">lolos</span>` : `<span class="chip no">belum</span>`;
+    const per = Object.entries(x.per).map(([s,v])=>`${s} ${v.skor}/${v.max}`).join(" · ");
+    html += `<div class="hist"><div class="muted" style="font-size:12px">${d.toLocaleDateString("id-ID",{day:"numeric",month:"short"})} ${d.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}</div><div><b>${esc(x.title)}</b><div class="muted" style="font-size:12px">${per}</div></div><div style="text-align:right"><b>${x.total}/${x.max}</b><br>${st}</div></div>`;
+  });
+  box.innerHTML = html;
+}
+function setWatermark(nama){
+  const wm = $("wm");
+  if (!nama){ wm.classList.add("hidden"); wm.innerHTML=""; return; }
+  wm.innerHTML = Array(80).fill(`<span>${esc(nama)} · CAT 101</span>`).join("");
+  wm.classList.remove("hidden");
+}
+function bindStarts(root){ root.querySelectorAll("[data-start]").forEach(b => b.onclick = () => startExam(b.dataset.start)); }
+
+/* ================= NAVIGASI & HALAMAN ================= */
+const TABS = ["vHome","vLatihan","vRapor","vProfil","vGuide"];
+function show(id){
+  const tab = TABS.includes(id);
+  $("shell").classList.toggle("hidden", !tab);
+  ["vExam","vReveal","vResult"].forEach(v => $(v).classList.toggle("hidden", v !== id));
+  TABS.forEach(v => $(v).classList.toggle("hidden", v !== id));
+  document.querySelectorAll("[data-tab]").forEach(b => { const on = b.dataset.tab === id; b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+}
+function goTab(id, sec){
+  EX = null; clearInterval(TICK); setWatermark(null);
+  show(id);
+  if (id === "vHome"){ renderHome(); renderPlan(); }
+  if (id === "vLatihan") renderAsp();
+  if (id === "vProfil"){ $("nama").value = store.get("cat101.nama", ""); $("skdDate").value = store.get("cat101.skd", ""); }
+  if (id === "vRapor"){ renderRaporTab(); renderHist(); }
+  if (id === "vGuide"){ renderVideo(); store.set("cat101.guideSeen", 1); $("firstRun").classList.add("hidden"); }
+  try { history.replaceState(null, "", id === "vGuide" ? "#cara-pakai" : location.pathname + location.search); } catch(e){}
+  const el = sec && $(sec);
+  if (el) setTimeout(() => el.scrollIntoView({ behavior:"smooth", block:"start" }), 30); else window.scrollTo(0,0);
+}
+function goHome(){ goTab("vHome"); }
+function openGuide(){ goTab("vGuide"); }
+function closeGuide(){ goTab("vHome"); }
+function skdLeft(){
+  const v = store.get("cat101.skd", "");
+  if (!v) return null;
+  return Math.round((dayStart(new Date(v + "T00:00:00")) - dayStart(Date.now())) / DAY);
+}
+function renderHome(){
+  const nama = store.get("cat101.nama", "") || "Peserta";
+  const hr = new Date().getHours(), salam = hr < 11 ? "Selamat pagi," : hr < 15 ? "Selamat siang," : hr < 18 ? "Selamat sore," : "Selamat malam,";
+  $("hHi").textContent = salam; $("hHi2").textContent = salam; $("hName").textContent = nama; $("hName2").textContent = nama;
+  const left = skdLeft(), v = store.get("cat101.skd", "");
+  const lbl = left === null ? "Atur" : left < 0 ? "Lewat" : left === 0 ? "Hari H" : "H-" + left;
+  $("hH").textContent = lbl; $("sideH").textContent = left === null ? "Atur tanggal" : lbl;
+  $("sideD").textContent = v ? new Date(v + "T00:00:00").toLocaleDateString("id-ID", { day:"numeric", month:"long", year:"numeric" }) : "di menu Profil";
+  const h = store.get("cat101.hist", []);
+  const last = h.filter(x => x.mode === "skd").pop();
+  if (last){
+    const F = CONFIG.full.pg, fail = ["TWK","TIU","TKP"].filter(s => last.per[s] && last.per[s].skor < F[s]);
+    const chip = last.lulus ? `<span class="chip ok">Lolos ambang</span>` : fail.length ? `<span class="chip no">${fail[0]} kurang ${F[fail[0]] - last.per[fail[0]].skor}</span>` : "";
+    $("hLast").innerHTML = `<span class="hi">Skor tryout terakhir</span><b>${last.total}</b>${chip}`;
+    $("hMsg").textContent = last.lulus ? "Tryout terakhirmu lolos ketiga ambang batas. Jaga selisih aman 15–20 poin di tiap subtes." : `Tryout terakhirmu ${last.total}. ${fail.map(s => s + " kurang " + (F[s] - last.per[s].skor)).join(", ")} poin dari ambang, jadi target hari ini menyasar aspek-aspek itu.`;
+  } else {
+    $("hLast").innerHTML = `<span class="hi">Belum ada tryout</span><b style="font-size:20px">Ayo mulai</b><button class="chip na" style="border:0" data-start="skd">Tryout SKD →</button>`;
+    $("hMsg").textContent = "Mulai dengan satu tryout SKD penuh. Hasilnya dipakai untuk menyusun latihan harian dari aspek terlemahmu.";
+  }
+  const tr = trendCharts(h);
+  $("homeTrend").innerHTML = tr ? `<div class="muted" style="font-size:13px">Garis putus-putus adalah ambang batas. Ketuk titik untuk detail.</div><div class="trendgrid">${tr}</div>` : `<div class="muted" style="font-size:14px">Grafik tren muncul setelah kamu menyelesaikan tryout penuh pertama.</div>`;
+  bindStarts($("vHome"));
+}
+function renderAsp(){
+  const AS = store.get("cat101.asp", {});
+  const groups = [["TWK", TWK_ASPEK], ["TIU", TIU_ASPEK], ["TKP", TKP_ASPEK]];
+  $("aspBox").innerHTML = groups.map(([s, L]) => `<div class="agroup" id="a${s}"><h3><span class="pill ${s}">${s}</span>${{TWK:"Wawasan Kebangsaan",TIU:"Intelegensia Umum",TKP:"Karakteristik Pribadi"}[s]}</h3><div class="asp">${L.map(a => {
+    const st = AS[s + "|" + a], p = st && st.n >= 3 ? st.skor / st.max : null;
+    const col = p === null ? "#CFC6B2" : p >= .8 ? "var(--tkp)" : p >= .6 ? "var(--gold)" : "var(--twk)";
+    return `<button data-start="${esc(drillFor(s, a))}"><i style="background:${col}"></i>${esc(a)} <em>${p === null ? "" : Math.round(p * 100) + "%"}</em></button>`; }).join("")}</div></div>`).join("");
+  bindStarts($("aspBox"));
+}
+function renderRaporTab(){
+  const d = store.get("cat101.last", null);
+  if (!d){ $("lastBox").innerHTML = `<div class="card" style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px">${DUO_MINI}<b>Belum ada rapor</b><span class="muted">Kerjakan tryout atau drill dulu. Rapor terakhirmu akan tampil di sini lengkap dengan grafik dan rincian per aspek.</span><button class="btn" data-start="skd">Mulai tryout SKD</button></div>`; bindStarts($("lastBox")); return; }
+  const st = d.lulus === null ? `<span class="chip na">${d.drill ? "Drill" : "Latihan"}</span>` : d.lulus ? `<span class="chip ok">Lolos ambang batas</span>` : `<span class="chip no">Belum lolos ambang batas</span>`;
+  $("lastBox").innerHTML = `<section class="rhead" style="margin:0 0 14px;border-radius:20px"><span class="sub">Rapor terakhir · ${new Date(d.t).toLocaleDateString("id-ID", { day:"numeric", month:"short", year:"numeric" })}</span><h2 style="margin:2px 0 4px;font-size:22px">${esc(d.title)}</h2><div class="row">${st}<span class="sub">${d.n} soal · ${d.used} dari ${d.menit} menit</span></div></section>` + reportHTML(d);
+  bindStarts($("lastBox"));
+}
+/* ================= INIT ================= */
+$("nama").value = store.get("cat101.nama", "");
+$("nama").addEventListener("input", (e) => { store.set("cat101.nama", e.target.value.trim()); });
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => goTab(b.dataset.tab));
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => goTab(b.dataset.go, b.dataset.sec));
+bindStarts($("shell"));
+(function loadBank(){
+  const busy = () => [...document.querySelectorAll('[data-start]:not([data-start="deret"]):not([data-start="figural"])')];
+  busy().forEach(b => { b.disabled = true; b.setAttribute("aria-busy", "true"); });
+  const get = f => fetch(f).then(r => r.json()).catch(() => null);
+  Promise.all([get("data/tkp.json"), get("data/tiu.json"), get("data/twk.json")]).then(([tkp, tiu, twk]) => {
+    if (twk){ BANK = BANK.filter(q => q.sub !== "TWK").concat(twk); $("nTwk").textContent = twk.length.toLocaleString("id-ID"); }
+    if (tkp){ BANK = BANK.filter(q => q.sub !== "TKP").concat(tkp); $("nTkp").textContent = tkp.length.toLocaleString("id-ID"); }
+    if (tiu){ BANK = BANK.filter(q => q.sub !== "TIU").concat(tiu); $("nTiu").textContent = tiu.length.toLocaleString("id-ID"); }
+  }).finally(() => { window.BANK_READY = true; document.querySelectorAll("[data-start][aria-busy]").forEach(b => { b.disabled = false; b.removeAttribute("aria-busy"); }); });
+})();
+$("btnPrev").onclick = () => { if (EX.cur>0){ EX.cur--; renderQ(); } };
+$("btnNext").onclick = () => { EX.cur = EX.cur<EX.qs.length-1 ? EX.cur+1 : 0; renderQ(); };
+$("btnFlag").onclick = () => { EX.flag[EX.cur] = !EX.flag[EX.cur]; renderQ(); };
+$("btnFinish").onclick = askFinish;
+$("dClose").onclick = askFinish;
+$("mNo").onclick = () => $("modal").classList.add("hidden");
+$("mYes").onclick = () => finishExam(false);
+$("btnClear").onclick = () => { if (!confirmClear()) return; store.set("cat101.hist", []); store.set("cat101.seen", []); store.set("cat101.asp", {}); store.set("cat101.last", null); renderHist(); renderRaporTab(); };
+function confirmClear(){ const b = $("btnClear"); if (b.dataset.sure){ delete b.dataset.sure; b.textContent = "Hapus riwayat"; return true; } b.dataset.sure = 1; b.textContent = "Ketuk lagi untuk menghapus"; setTimeout(() => { delete b.dataset.sure; b.textContent = "Hapus riwayat"; }, 4000); return false; }
+function ytId(v){ const m = String(v||"").match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : (/^[\w-]{11}$/.test(v||"") ? v : ""); }
+function renderVideo(){
+  const V = CONFIG.video, slot = $("videoSlot"), id = ytId(V.youtube);
+  if (V.mp4) slot.innerHTML = `<div class="vbox"><video controls preload="metadata" playsinline src="${esc(V.mp4)}"></video></div>`;
+  else if (id && V.embedYoutube) slot.innerHTML = `<div class="vbox"><iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0" title="${esc(V.judul)}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`;
+  else if (id) slot.innerHTML = `<a class="vbox vposter" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener"><span class="play"></span><b style="font-size:18px">${esc(V.judul)}</b><span style="font-size:14px;opacity:.85">Ketuk untuk menonton di YouTube</span></a>`;
+  else slot.innerHTML = `<div class="vbox vposter" style="cursor:default"><span class="play" style="background:#5A6B85;box-shadow:0 5px 0 #3A4658"></span><b style="font-size:18px">Video tutorial segera hadir</b><span style="font-size:14px;opacity:.85">Sementara itu, baca panduan singkat di bawah.</span></div>`;
+}
+$("btnGuide").onclick = openGuide; $("frOpen").onclick = openGuide; $("gBack").onclick = closeGuide;
+$("frClose").onclick = () => { store.set("cat101.guideSeen", 1); $("firstRun").classList.add("hidden"); };
+if (!store.get("cat101.guideSeen", 0) && !store.get("cat101.hist", []).length) $("firstRun").classList.remove("hidden");
+
+/* ================= APLIKASI TERPASANG & OFFLINE ================= */
+(function(){
+  const card = $("installCard"), body = $("inBody"), off = $("offState");
+  const ua = navigator.userAgent;
+  const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/.test(ua);
+  const inApp = /FBAN|FBAV|Instagram|Line\/|TikTok|; wv\)|WhatsApp/i.test(ua);
+  const iosOther = isIOS && /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  let deferred = null;
+  const shareIco = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>`;
+  const copyBtn = `<button class="btn ghost" id="inCopy" style="margin-top:8px">Salin link</button>`;
+  function guide(){
+    if (deferred) return `<button class="btn" id="inGo">Pasang aplikasi</button>`;
+    if (inApp) return `<div>Kamu sedang membuka dari dalam aplikasi lain (misalnya WhatsApp atau Instagram), jadi simulator belum bisa dipasang dari sini.</div><ol style="margin-top:6px"><li>Salin link di bawah.</li><li>Buka di <b>${isIOS ? "Safari" : "Chrome"}</b>, lalu tempel link-nya.</li></ol>${copyBtn}`;
+    if (iosOther) return `<div>Di iPhone dan iPad, pemasangan hanya bisa lewat <b>Safari</b>.</div><ol style="margin-top:6px"><li>Salin link di bawah.</li><li>Buka Safari, tempel link-nya, lalu ikuti petunjuk di halaman ini.</li></ol>${copyBtn}`;
+    if (isIOS) return `<ol><li>Ketuk tombol <b>Bagikan</b> ${shareIco} di bawah atau di atas layar Safari.</li><li>Gulir ke bawah, pilih <b>Tambahkan ke Layar Utama</b>.</li><li>Ketuk <b>Tambah</b>. Buka simulator dari ikon CAT 101 di layar utama.</li></ol><div class="muted" style="font-size:13px;margin-top:6px">Penting di iPhone: selalu buka dari ikon di layar utama supaya progresmu tidak terhapus otomatis oleh iOS.</div>`;
+    if (isAndroid) return `<ol><li>Ketuk menu <b>⋮</b> di pojok kanan atas Chrome.</li><li>Pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</li><li>Buka simulator dari ikon CAT 101 di layar utama.</li></ol>`;
+    return `<ol><li>Klik ikon <b>Pasang</b> di ujung kanan kolom alamat Chrome atau Edge.</li><li>Pilih <b>Instal</b>. Simulator terbuka di jendela sendiri dan muncul di daftar aplikasi.</li></ol>`;
+  }
+  function render(){
+    if (standalone || store.get("cat101.installHide", 0)) { card.classList.add("hidden"); return; }
+    card.classList.remove("hidden"); body.innerHTML = guide();
+    const go = $("inGo"); if (go) go.onclick = async () => { deferred.prompt(); const r = await deferred.userChoice; deferred = null; if (r.outcome === "accepted") card.classList.add("hidden"); else render(); };
+    const cp = $("inCopy"); if (cp) cp.onclick = () => navigator.clipboard.writeText(location.href.split("#")[0]).then(() => cp.textContent = "Link disalin ✓", () => cp.textContent = location.href.split("#")[0]);
+  }
+  $("inClose").onclick = () => { store.set("cat101.installHide", 1); card.classList.add("hidden"); };
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; render(); });
+  addEventListener("appinstalled", () => card.classList.add("hidden"));
+
+  if (!("serviceWorker" in navigator)) return;
+  let reg = null;
+  function askStatus(){ const w = navigator.serviceWorker.controller || (reg && reg.active); if (w) w.postMessage("status"); }
+  navigator.serviceWorker.addEventListener("message", (e) => {
+    const d = e.data || {}; if (d.type !== "status") return;
+    const ready = d.cached >= d.total;
+    off.innerHTML = ready ? `<span class="okline">✓ Siap dipakai tanpa internet</span> · versi ${esc(d.version)}` : `Menyiapkan mode offline... ${Math.floor(d.cached / d.total * 100)}%`;
+    $("verLine").innerHTML = ready ? `<span class="okline">✓ Bisa dipakai tanpa internet</span> · versi ${esc(d.version)}` : "";
+    if (!ready) setTimeout(askStatus, 1500);
+  });
+  function showUpdate(w){ $("updCard").classList.remove("hidden"); $("updBtn").onclick = () => { $("updBtn").disabled = true; $("updBtn").textContent = "Memperbarui..."; w.postMessage("skipWaiting"); }; }
+  let reloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (reloading) return; reloading = true; location.reload(); });
+  navigator.serviceWorker.register("sw.js").then((r) => {
+    reg = r; render(); setTimeout(askStatus, 800);
+    if (r.waiting && navigator.serviceWorker.controller) showUpdate(r.waiting);
+    r.addEventListener("updatefound", () => { const w = r.installing; w && w.addEventListener("statechange", () => {
+      if (w.state === "installed" && navigator.serviceWorker.controller) showUpdate(w);
+      if (w.state === "activated") askStatus(); }); });
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    setInterval(() => r.update().catch(() => {}), 60 * 60 * 1000);
+  }).catch(() => { /* bukan di hosting sendiri (misalnya pratinjau): mode offline tidak tersedia */ });
+})();
+
+$("skdDate").onchange = (e) => { store.set("cat101.skd", e.target.value); renderPlan(); renderHome(); };
+renderPlan(); renderHome();
+if (location.hash === "#cara-pakai") openGuide();
+</script>
+<div id="ttip"></div>
+<script>
+(function(){
+  const tt = document.getElementById("ttip");
+  const showTip = (g, x, y) => { tt.innerHTML = g.dataset.tip; tt.style.display = "block";
+    const r = tt.getBoundingClientRect(); tt.style.left = Math.min(Math.max(8, x - r.width/2), innerWidth - r.width - 8) + "px"; tt.style.top = Math.max(8, y - r.height - 14) + "px"; };
+  document.addEventListener("mouseover", e => { const g = e.target.closest && e.target.closest(".trend .pt"); if (g) showTip(g, e.clientX, e.clientY); });
+  document.addEventListener("mouseout", e => { if (e.target.closest && e.target.closest(".trend .pt")) tt.style.display = "none"; });
+  document.addEventListener("click", e => { const g = e.target.closest && e.target.closest(".trend .pt"); if (g){ const b = g.getBoundingClientRect(); showTip(g, b.left + b.width/2, b.top); } else tt.style.display = "none"; });
+  addEventListener("scroll", () => tt.style.display = "none", { passive:true });
+})();
+</script>
+<div id="zoom" role="dialog" aria-label="Gambar diperbesar"><span class="hint">Geser untuk melihat seluruh gambar</span><button class="x" type="button">Tutup ✕</button><img alt="Gambar diperbesar"></div>
+<script>
+(function(){
+  const z = document.getElementById("zoom"), zi = z.querySelector("img");
+  document.addEventListener("click", e => {
+    const im = e.target.closest && e.target.closest("img.qimg");
+    if (im && im.src){ zi.src = im.src; zi.style.width = Math.max(im.naturalWidth / 1.3, window.innerWidth - 24) + "px"; z.classList.add("on"); }
+  });
+  z.addEventListener("click", e => { if (e.target === z || e.target.classList.contains("x")) z.classList.remove("on"); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") z.classList.remove("on"); });
+})();
+</script>
+</body>
+</html>

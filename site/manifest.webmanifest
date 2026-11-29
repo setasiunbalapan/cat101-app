@@ -1,0 +1,17 @@
+{
+  "name": "CAT 101 Simulator",
+  "short_name": "CAT 101",
+  "description": "Latihan SKD CPNS format resmi: tryout, drill per aspek, rapor, dan rencana belajar. Bisa dipakai tanpa internet.",
+  "lang": "id",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f7fb",
+  "theme_color": "#1e1b4b",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
